@@ -1,33 +1,34 @@
-import { ToggleLeft, ToggleRight } from "lucide-react"
+import { MapPin, ShieldCheck } from "lucide-react";
 
-// Composant réutilisable pour la section Cookies & Traceurs
+// Section « Cookies & Traceurs » : décrit les cookies réellement utilisés par le site.
 export function CookiePreferences() {
     return (
         <div className="rounded-xl bg-white border border-surface-border border-gray-200 overflow-hidden">
             <div className="p-6">
                 <p className="text-gray-700 mb-6">
-                    Nous utilisons des cookies pour améliorer votre expérience de navigation. Vous pouvez contrôler vos préférences à tout moment via notre gestionnaire de cookies.
+                    Ce site n&apos;utilise ni cookies de mesure d&apos;audience, ni cookies publicitaires.
                 </p>
                 <div className="space-y-4">
                     <div className="flex items-start gap-4 p-4 rounded-lg bg-off-white border border-surface-border border-gray-200">
-                        <ToggleRight className="text-primary mt-1" />
+                        <ShieldCheck className="text-primary mt-1 shrink-0" aria-hidden="true" />
                         <div>
-                            <h4 className="text-brand-black font-semibold">Cookies Essentiels</h4>
-                            <p className="text-xs text-gray-600 mt-1">Nécessaires au fonctionnement du site (panier, connexion). Ils ne peuvent pas être désactivés.</p>
+                            <h4 className="text-brand-black font-semibold">Aucun traceur par défaut</h4>
+                            <p className="text-xs text-gray-600 mt-1">
+                                La navigation sur le site ne dépose aucun cookie soumis à consentement.
+                            </p>
                         </div>
                     </div>
                     <div className="flex items-start gap-4 p-4 rounded-lg bg-off-white border border-surface-border border-gray-200">
-                        <ToggleLeft className="text-gray-400 mt-1" />
+                        <MapPin className="text-primary mt-1 shrink-0" aria-hidden="true" />
                         <div>
-                            <h4 className="text-brand-black font-semibold">Cookies Analytiques</h4>
-                            <p className="text-xs text-gray-600 mt-1">Nous aident à comprendre comment les visiteurs interagissent avec le site.</p>
+                            <h4 className="text-brand-black font-semibold">Carte Google Maps</h4>
+                            <p className="text-xs text-gray-600 mt-1">
+                                La carte de la page Contact est fournie par Google, qui dépose ses propres cookies.
+                                Elle ne se charge que si vous cliquez sur « Afficher la carte ».
+                            </p>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div className="bg-primary/5 px-6 py-4 border-t border-surface-border border-gray-200 flex justify-between items-center">
-                <span className="text-xs font-bold text-primary uppercase tracking-widest">Préférences</span>
-                <button className="text-xs font-bold text-brand-black hover:text-primary transition-colors underline underline-offset-4">Gérer mes cookies</button>
             </div>
         </div>
     );

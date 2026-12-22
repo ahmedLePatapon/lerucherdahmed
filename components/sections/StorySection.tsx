@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Quote } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ArrowRight } from "lucide-react";
 
 export function StorySection() {
     return (
@@ -12,15 +11,15 @@ export function StorySection() {
                         <div className="absolute -inset-4 bg-primary rounded-2xl rotate-3 opacity-20 blur-lg"></div>
                         <div className="relative aspect-square lg:aspect-4/3 rounded-2xl overflow-hidden shadow-2xl">
                             <Image
-                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcvNGgz0D5l81wOQgG8d8XYeClsZHJD4cqMifsiwerO4XpcGXo_XMg9cpx1HwLbBkK2F5QtLAQ6Re-9DUu0ZXrPTjIHUYjpp1tER9BnyXcbB_71ISsYhnUjr6f4Ych3Umny-kcF03LxQFOc0GZZPGeL5W1kDRVODq0i1IzeeQUI0n1pb92RTBim9osse_EfznKsL5Vz7ZuUCjzpiRLz82KaIo8xtow9ncy6MCxlikk5cRqPCoBQagLUmelZmc48aRlPJa1VDrx8uc"
+                                src="/images/rucher/ahmed-inspection.jpg"
                                 alt="Ahmed, apiculteur passionné"
                                 fill
                                 className="object-cover"
                                 sizes="(max-width: 1024px) 100vw, 50vw"
                             />
                             <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/80 to-transparent p-8">
-                                <p className="text-white text-lg font-medium">"Le respect de l'abeille est la clé d'un miel
-                                    d'exception."</p>
+                                <p className="text-white text-lg font-medium">&quot;Le respect de l&apos;abeille est la clé d&apos;un miel
+                                    d&apos;exception.&quot;</p>
                                 <p className="text-primary mt-2 font-bold">— Ahmed</p>
                             </div>
                         </div>

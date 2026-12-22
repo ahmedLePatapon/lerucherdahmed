@@ -1,35 +1,17 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { RuchersHero } from "../../../components/sections/RuchersHero";
 import { RuchersBenefits } from "../../../components/sections/RuchersBenefits";
 import { TerroirDetails } from "../../../components/sections/TerroirDetails";
 import { MapSection } from "../../../components/sections/MapSection";
 import { CTASection } from "../../../components/sections/CTASection";
 
-export const metadata: Metadata = {
-    title: "Nos Ruchers — Le Rucher d'Ahmed",
+export const metadata: Metadata = pageMetadata({
+    title: "Nos Ruchers",
     description: "Découvrez nos ruchers, nos terroirs et notre savoir-faire apicole.",
-    openGraph: {
-        title: "Nos Ruchers — Le Rucher d'Ahmed",
-        description: "Découvrez nos ruchers, nos terroirs et notre savoir-faire apicole.",
-        url: "https://lerucherdahmed.fr/nos-ruchers",
-        siteName: "Le Rucher d'Ahmed",
-        images: [
-            {
-                url: "/public/banner-terroirs.jpg",
-                width: 1200,
-                height: 630,
-                alt: "Nos ruchers et terroirs",
-            },
-        ],
-        type: "website",
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "Nos Ruchers — Le Rucher d'Ahmed",
-        description: "Découvrez nos ruchers, nos terroirs et notre savoir-faire apicole.",
-        images: ["https://picsum.photos/seed/terroirs/1200/630"],
-    },
-};
+    path: "/nos-ruchers",
+    image: { url: "/images/og/nos-ruchers.jpg", width: 1200, height: 630, alt: "Vignes et campagne charentaise" },
+});
 
 export default function RuchersPage() {
     return (

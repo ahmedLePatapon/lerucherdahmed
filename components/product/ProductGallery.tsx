@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+import Image from "next/image";
 
 interface Props {
     images?: string[];
@@ -21,8 +22,15 @@ export default function ProductGallery({ images = [], alt }: Props) {
 
     return (
         <div>
-            <div className="w-full h-[560px] bg-gray-100 rounded-md overflow-hidden mb-4">
-                <img src={imgs[current]} alt={alt ?? `image-${current + 1}`} className="object-cover w-full h-full" />
+            <div className="relative w-full h-[560px] bg-gray-100 rounded-md overflow-hidden mb-4">
+                <Image
+                    src={imgs[current]}
+                    alt={alt ?? `Photo ${current + 1}`}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 66vw"
+                    className="object-cover"
+                />
             </div>
 
             {imgs.length > 1 && (
@@ -31,9 +39,9 @@ export default function ProductGallery({ images = [], alt }: Props) {
                         <button
                             key={i}
                             onClick={() => setCurrent(i)}
-                            className={`w-24 h-24 rounded-md overflow-hidden border-2 ${i === current ? "border-primary" : "border-transparent"}`}
+                            className={`relative w-24 h-24 rounded-md overflow-hidden border-2 ${i === current ? "border-primary" : "border-transparent"}`}
                             aria-label={`Afficher image ${i + 1}`}>
-                            <img src={src} alt={`${alt ?? "product"} ${i + 1}`} className="object-cover w-full h-full" />
+                            <Image src={src} alt={`${alt ?? "Produit"} ${i + 1}`} fill sizes="96px" className="object-cover" />
                         </button>
                     ))}
                 </div>

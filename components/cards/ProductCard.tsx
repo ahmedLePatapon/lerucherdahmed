@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Star, ShoppingBag } from "lucide-react";
+import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/data/products";
@@ -76,12 +76,6 @@ export function ProductCard({ product, className }: ProductCardProps) {
                         <span className="text-xs text-text-muted">Pot de {product.weight}</span>
                         <span className="text-2xl font-bold text-text-main">{formattedPrice}</span>
                     </div>
-                    <button
-                        className="bg-gray-100 hover:bg-primary hover:text-white text-text-main p-3 rounded-xl transition-all"
-                        aria-label={`Ajouter ${product.name} au panier`}
-                    >
-                        <ShoppingBag size={20} />
-                    </button>
                 </div>
             </div>
         </div>

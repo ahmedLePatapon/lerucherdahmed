@@ -1,4 +1,4 @@
-import { forwardRef, ButtonHTMLAttributes } from "react";
+import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref } from "react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -9,7 +9,20 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     isLoading?: boolean;
 }
 
-const Button = forwardRef<any, ButtonProps>(
+function Spinner() {
+    return (
+        <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+        </svg>
+    );
+}
+
+const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
     (
         {
             as = "button",
@@ -47,64 +60,21 @@ const Button = forwardRef<any, ButtonProps>(
 
         if (as === "a") {
             return (
-                // eslint-disable-next-line jsx-a11y/anchor-has-content
-                <a ref={ref} className={classStr} aria-disabled={disabled || isLoading} {...(props as any)}>
-                    {isLoading ? (
-                        <svg
-                            className="animate-spin h-5 w-5"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                            />
-                            <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                            />
-                        </svg>
-                    ) : null}
+                <a
+                    ref={ref as Ref<HTMLAnchorElement>}
+                    className={classStr}
+                    aria-disabled={disabled || isLoading}
+                    {...(props as AnchorHTMLAttributes<HTMLAnchorElement>)}
+                >
+                    {isLoading ? <Spinner /> : null}
                     {children}
                 </a>
             );
         }
 
         return (
-            <button
-                ref={ref}
-                className={classStr}
-                disabled={disabled || isLoading}
-                {...(props as any)}
-            >
-                {isLoading ? (
-                    <svg
-                        className="animate-spin h-5 w-5"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                    >
-                        <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                        />
-                        <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                    </svg>
-                ) : null}
+            <button ref={ref as Ref<HTMLButtonElement>} className={classStr} disabled={disabled || isLoading} {...props}>
+                {isLoading ? <Spinner /> : null}
                 {children}
             </button>
         );

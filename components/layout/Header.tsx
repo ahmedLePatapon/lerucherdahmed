@@ -6,14 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
+import { mainNavigation as navItems } from "@/lib/data/navigation";
 
-const navItems = [
-    { label: "Accueil", href: "/" },
-    { label: "Nos Miels", href: "/nos-miels" },
-    { label: "Nos Ruchers", href: "/nos-ruchers" },
-    { label: "À propos", href: "/a-propos" },
-    { label: "Contact", href: "/contact" },
-];
 
 export function Header() {
     const pathname = usePathname();

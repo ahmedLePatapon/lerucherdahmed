@@ -1,16 +1,7 @@
 'use client';
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
 
 // Table des matières réutilisable pour pages légales
-// const items = [
-//     { href: "#introduction", label: "Introduction" },
-//     { href: "#data-collection", label: "Collecte des données" },
-//     { href: "#data-usage", label: "Usage & Finalités" },
-//     { href: "#cookies", label: "Cookies & Traceurs" },
-//     { href: "#rights", label: "Vos droits (RGPD)" },
-//     { href: "#contact", label: "Contact DPO" },
-// ];
 
 type TableOfContentsItem = {
     href: string;
@@ -23,12 +14,10 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ items = [] }: TableOfContentsProps) {
-    if (!items || items.length === 0) {
-        return null;
-    }
-    const [active, setActive] = useState<string>(items[0].href);
+    const [active, setActive] = useState<string>(items[0]?.href ?? "");
 
     useEffect(() => {
+        if (items.length === 0) return;
         const sectionIds = items.map(item => item.href.replace('#', ''));
         const handleScroll = () => {
             let current = sectionIds[0];
@@ -48,6 +37,10 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
         return () => window.removeEventListener('scroll', handleScroll);
     }, [items]);
 
+    if (items.length === 0) {
+        return null;
+    }
+
     // Gestion du scroll avec offset et ouverture d'accordéon
     const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
         const id = href.replace('#', '');
@@ -56,7 +49,7 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
             e.preventDefault();
             // Décalage pour header sticky (ajuster si besoin)
             const yOffset = -110;
-            const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            const y = el.getBoundingClientRect().top + window.scrollY + yOffset;
             window.scrollTo({ top: y, behavior: 'smooth' });
 
             // Si c'est un details/accordion, l'ouvrir
@@ -98,15 +91,6 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
                             </a>
                         ))}
                     </nav>
-                </div>
-                <div className="rounded-xl bg-white p-4 border border-surface-border border-gray-200">
-                    <div className="flex items-center gap-3 mb-3">
-                        <ShieldCheck className="text-primary" />
-                        <p className="text-sm font-bold text-brand-black">Données Sécurisées</p>
-                    </div>
-                    <p className="text-xs text-gray-600 leading-relaxed">
-                        Vos informations sont cryptées et stockées sur des serveurs sécurisés en Europe.
-                    </p>
                 </div>
             </div>
         </>

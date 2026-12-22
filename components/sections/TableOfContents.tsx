@@ -23,15 +23,13 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ items = [] }: TableOfContentsProps) {
-    if (!items || items.length === 0) {
-        return null;
-    }
-    const [active, setActive] = useState<string>(items[0].href);
+    const [active, setActive] = useState<string>(items[0]?.href ?? "");
 
     useEffect(() => {
+        if (items.length === 0) return;
         const sectionIds = items.map(item => item.href.replace('#', ''));
         const handleScroll = () => {
-            let current = sectionIds[0];
+            let current = `#${sectionIds[0]}`;
             for (const id of sectionIds) {
                 const el = document.getElementById(id);
                 if (el) {
@@ -47,6 +45,10 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
         handleScroll();
         return () => window.removeEventListener('scroll', handleScroll);
     }, [items]);
+
+    if (items.length === 0) {
+        return null;
+    }
 
     // Gestion du scroll avec offset et ouverture d'accordéon
     const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {

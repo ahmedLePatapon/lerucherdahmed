@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Send, Phone, Mail, MapPin } from "lucide-react";
 import { Logo } from "./Logo";
 import { Input } from "@/components/ui/Input";
@@ -16,11 +16,13 @@ const navigationLinks = [
 ];
 
 const infoLinks = [
-    { label: "Livraison", href: "#" },
-    { label: "Conditions générales", href: "#" },
     { label: "Politique de confidentialité", href: "/politique-de-confidentialite" },
     { label: "Mentions légales", href: "/mentions-legales" },
 ];
+
+function CurrentYear() {
+    return <>{new Date().getFullYear()}</>;
+}
 
 export function Footer() {
     const [email, setEmail] = useState("");
@@ -119,7 +121,11 @@ export function Footer() {
 
                 <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
                     <p className="text-text-muted-light text-xs">
-                        © {new Date().getFullYear()} Le Rucher d&apos;Ahmed. Tous droits réservés.
+                        ©{" "}
+                        <Suspense fallback={null}>
+                            <CurrentYear />
+                        </Suspense>{" "}
+                        Le Rucher d&apos;Ahmed. Tous droits réservés.
                     </p>
                     <p className="text-text-muted-light text-xs">Fait avec ❤️ en Charente</p>
                 </div>

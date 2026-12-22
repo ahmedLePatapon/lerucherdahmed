@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -16,8 +17,18 @@ const navItems = [
 ];
 
 export function Header() {
-    const pathname = usePathname();
+    return (
+        <Suspense fallback={<HeaderContent pathname={null} />}>
+            <HeaderWithPathname />
+        </Suspense>
+    );
+}
 
+function HeaderWithPathname() {
+    return <HeaderContent pathname={usePathname()} />;
+}
+
+function HeaderContent({ pathname }: { pathname: string | null }) {
     return (
         <header className="fixed top-0 z-50 w-full bg-background-light/90 backdrop-blur-md border-b border-border-light">
             <div className="max-w-7xl mx-auto px-4 lg:px-8">
@@ -47,7 +58,9 @@ export function Header() {
                         <ArrowRight size={16} />
                     </Link>
 
-                    <MobileMenu items={navItems} />
+                    <Suspense fallback={null}>
+                        <MobileMenu items={navItems} />
+                    </Suspense>
                 </div>
             </div>
         </header>

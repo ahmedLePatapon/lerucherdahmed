@@ -1,8 +1,6 @@
 import { PageHeader } from "../../../components/sections/PageHeader";
 import { contactInfo } from "@/lib/data/contact";
-import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
+import { ContactForm } from "@/components/contact/ContactForm";
 
 import { Metadata } from "next";
 
@@ -34,7 +32,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
     return (
-        <main className="container mx-auto py-16 px-4">
+        <div className="container mx-auto py-16 px-4">
             <PageHeader title="Contact" description="Nous sommes là pour répondre à vos questions." />
 
             <div className="max-w-7xl mx-auto lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -43,12 +41,7 @@ export default function ContactPage() {
                     <p className="text-text-muted mb-4">Par téléphone : <strong>{contactInfo.phone}</strong></p>
                     <p className="text-text-muted mb-4">Par e-mail : <strong>{contactInfo.email}</strong></p>
 
-                    <form className="space-y-4 mt-6">
-                        <Input label="Nom" name="name" />
-                        <Input label="Email" name="email" type="email" />
-                        <Textarea label="Message" name="message" rows={6} />
-                        <Button type="submit">Envoyer</Button>
-                    </form>
+                    <ContactForm email={contactInfo.email} />
                 </div>
 
                 <div>
@@ -67,6 +60,6 @@ export default function ContactPage() {
                     </div>
                 </div>
             </div>
-        </main>
+        </div>
     );
 }

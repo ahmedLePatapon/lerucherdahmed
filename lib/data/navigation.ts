@@ -20,8 +20,6 @@ export const footerNavigation: NavItem[] = [
 ];
 
 export const footerInfoLinks: NavItem[] = [
-    { label: "Livraison", href: "/livraison" },
-    { label: "Conditions générales", href: "/cgv" },
-    { label: "Politique de confidentialité", href: "/confidentialite" },
+    { label: "Politique de confidentialité", href: "/politique-de-confidentialite" },
     { label: "Mentions légales", href: "/mentions-legales" },
 ];

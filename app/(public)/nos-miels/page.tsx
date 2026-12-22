@@ -14,11 +14,11 @@ export const metadata: Metadata = {
     description:
         "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore. 100% naturel, récolté en Charente.",
     openGraph: {
-        title: "Nos Miels — Le Rucher d&apos;Ahmed",
+        title: "Nos Miels — Le Rucher d'Ahmed",
         description:
             "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
         url: "https://lerucherdahmed.fr/nos-miels",
-        siteName: "Le Rucher d&apos;Ahmed",
+        siteName: "Le Rucher d'Ahmed",
         images: [
             {
                 url: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Nos Miels — Le Rucher d&apos;Ahmed",
+        title: "Nos Miels — Le Rucher d'Ahmed",
         description:
             "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
         images: ["https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80"],
@@ -43,7 +43,7 @@ const advantages = [
         icon: Leaf,
         title: "100% Pur & Naturel",
         description:
-            "Nos miels sont récoltés et mis en pot sans aucun traitement ni ajout. La pureté à l&apos;état brut.",
+            "Nos miels sont récoltés et mis en pot sans aucun traitement ni ajout. La pureté à l'état brut.",
     },
     {
         icon: Award,
@@ -103,7 +103,7 @@ export default function NosMielsPage() {
 
             <CTASection
                 title="Une question sur nos miels ?"
-                description="N&apos;hésitez pas à nous contacter pour en savoir plus sur nos produits et notre méthode de production."
+                description="N'hésitez pas à nous contacter pour en savoir plus sur nos produits et notre méthode de production."
                 primaryCTA={{ label: "Nous contacter", href: "/contact" }}
                 secondaryCTA={{ label: "Découvrir nos ruchers", href: "/nos-ruchers" }}
             />

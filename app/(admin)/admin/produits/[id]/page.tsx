@@ -24,6 +24,7 @@ type PageProps = {
 export default function ProductEditPage({ params }: PageProps) {
     const router = useRouter();
     const [productId, setProductId] = useState<string>("");
+    const [publicSlug, setPublicSlug] = useState<string>("");
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
@@ -73,9 +74,7 @@ export default function ProductEditPage({ params }: PageProps) {
                 const res = await fetch(`/api/products/${id}`);
                 if (!res.ok) throw new Error("Not found");
                 const data: Product = await res.json();
-                console.log('**********************');
-                console.log('data', data);
-                console.log('**********************');
+                setPublicSlug(data.slug || "");
                 // map product to form fields
                 reset({
                     name: data.name || "",
@@ -159,6 +158,7 @@ export default function ProductEditPage({ params }: PageProps) {
 
             if (!res.ok) throw new Error("Save failed");
 
+            setPublicSlug(data.slug);
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 3000);
         } catch (error) {
@@ -192,7 +192,7 @@ export default function ProductEditPage({ params }: PageProps) {
                 </div> */}
 
                 <div className="flex items-center gap-2">
-                    <Button variant="ghost" onClick={() => router.push(`/produit/${productId}`)}>
+                    <Button variant="ghost" disabled={!publicSlug} onClick={() => router.push(`/nos-miels/${publicSlug}`)}>
                         <ExternalLink className="w-4 h-4 mr-2" /> Voir le produit public
                     </Button>
                     <Button variant="outline" onClick={handleCancel}>

@@ -1,4 +1,4 @@
-import { contactInfo } from "./contact";
+import { contactInfo, formatAddress } from "./contact";
 
 /**
  * Informations légales et conditions commerciales affichées sur les pages
@@ -15,18 +15,20 @@ export const sellerInfo = {
     legalForm: "Micro-entreprise (EI)",
     /** Nom et prénom de l'exploitant */
     owner: "Ahmed BENLEBNA",
-    /** Adresse postale complète */
-    address: TO_COMPLETE,
-    siret: TO_COMPLETE,
+    /** Adresse postale complète (renseignée dans contact.ts) ; la rue est obligatoire dans les CGV */
+    address: contactInfo.address.street?.trim()
+        ? formatAddress(contactInfo.address)
+        : `${TO_COMPLETE}, ${formatAddress(contactInfo.address)}`,
+    siret: contactInfo.siret || TO_COMPLETE,
     email: contactInfo.email,
     phone: contactInfo.phone,
     /** Ex. « TVA non applicable, art. 293 B du CGI » si franchise en base de TVA */
-    vatMention: TO_COMPLETE,
+    vatMention: "TVA non applicable, art. 293 B du CGI",
 };
 
 export const salesTerms = {
     /** Ex. ["Virement bancaire", "Chèque", "Espèces lors d'un retrait au rucher"] */
-    paymentMethods: [TO_COMPLETE],
+    paymentMethods: ["virement bancaire", "chèque", "carte bancaire", "espèces lors d'un retrait au rucher"] as string[],
     shipping: {
         /** Ex. « France métropolitaine » */
         zones: "France métropolitaine" as string | null,

@@ -45,7 +45,7 @@ export const terroirs: Terroir[] = [
         image: "/images/terroir_saint_amant_de_boixe.jpg",
     },
     {
-        id: "2",
+        id: "3",
         name: "Vouharte",
         location: "Charente",
         postalCode: "16330",

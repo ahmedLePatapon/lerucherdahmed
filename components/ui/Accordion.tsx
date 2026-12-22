@@ -35,14 +35,14 @@ export function Accordion({ items, titleAccueil }: { items?: AccordionItem[], ti
                             <h2 className="text-2xl font-bold text-brand-black">1. Collecte des données personnelles</h2>
                         </div>
                         <p className="mb-6 text-gray-700">
-                            Nous recueillons différents types d'informations à diverses fins pour vous fournir et améliorer notre Service.
+                            Nous recueillons différents types d&apos;informations à diverses fins pour vous fournir et améliorer notre Service.
                         </p>
                     </>
                 )
             }
 
             <div className="flex flex-col gap-3">
-                {items.map((item, idx) => {
+                {items.map((item) => {
                     const LucideIcon = iconMap[item.icon];
                     return (
                         <details

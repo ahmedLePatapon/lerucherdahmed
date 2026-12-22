@@ -1,13 +1,20 @@
+import Image from "next/image"
+import type { Metadata } from "next"
+import { pageMetadata } from "@/lib/seo"
 import { ourApicultureContent } from "@/lib/data/ourApiculture"
 import {
     StoryHero,
     ChapterStorySection,
     ApicultureFeaturesSection,
     ProcessTimelineSection,
-    RucherGallerySection,
     CTASection
 } from "@/components/sections"
 
+export const metadata: Metadata = pageMetadata({
+    title: "Notre apiculture",
+    description: ourApicultureContent.description,
+    path: "/notre-apiculture",
+})
 
 export default function Page() {
     return (
@@ -79,7 +86,7 @@ export default function Page() {
                                 {section.type === 'quote' && (
                                     <blockquote className="border-l-4 border-primary pl-6 py-4 my-8 bg-white rounded-r-lg">
                                         <p className="text-xl font-serif italic text-text-main mb-2">
-                                            "{section.content}"
+                                            &quot;{section.content}&quot;
                                         </p>
                                         {section.author && (
                                             <cite className="text-primary font-bold text-sm">
@@ -91,10 +98,13 @@ export default function Page() {
 
                                 {section.type === 'image' && section.imageUrl && (
                                     <div className="my-8">
-                                        <img
+                                        <Image
                                             src={section.imageUrl}
-                                            alt={section.content}
-                                            className="w-full rounded-lg shadow-lg"
+                                            alt={section.content ?? ""}
+                                            width={1200}
+                                            height={800}
+                                            sizes="(max-width: 896px) 100vw, 896px"
+                                            className="w-full h-auto rounded-lg shadow-lg"
                                         />
                                         {section.content && (
                                             <p className="text-center text-sm text-text-muted mt-2 italic">

@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { HeroSectionP } from "@/components/sections/HeroSectionP";
 import { TableOfContents } from "@/components/sections/TableOfContents";
 import { Accordion, AccordionItem } from "@/components/ui/Accordion";
 import { IdCard, Mail } from "lucide-react";
 
-export const metadata = {
-    title: "Mentions Légales - Le Rucher d'Ahmed",
-    description: "Mentions légales du site Le Rucher d'Ahmed, informations légales, hébergement, propriété intellectuelle, RGPD et cookies.",
-};
+export const metadata: Metadata = pageMetadata({
+    title: "Mentions légales",
+    description: "Mentions légales du site Le Rucher d'Ahmed : éditeur, hébergement, propriété intellectuelle, RGPD et cookies.",
+    path: "/mentions-legales",
+});
 
 const itemsTableOfContents = [
     { href: "#introduction", label: "Introduction", active: true },
@@ -61,7 +64,7 @@ export default function MentionsLegalesPage() {
                     <aside className="lg:col-span-3 hidden lg:block">
                         <TableOfContents items={itemsTableOfContents} />
                     </aside>
-                    <main className="lg:col-span-9 flex flex-col gap-12">
+                    <article className="lg:col-span-9 flex flex-col gap-12">
                         <div className="w-full max-w-[800px] flex flex-col gap-10">
                             {/* Titre et date */}
                             <HeroSectionP
@@ -72,7 +75,7 @@ export default function MentionsLegalesPage() {
                             {/* Intro */}
                             <section>
                                 <p className="text-base md:text-lg leading-relaxed text-text-main-light dark:text-text-main-dark opacity-90">
-                                    Conformément aux dispositions des articles 6-III et 19 de la Loi n° 2004-575 du 21 juin 2004 pour la Confiance dans l'économie numérique, dite L.C.E.N., nous portons à la connaissance des utilisateurs et visiteurs du site <span className="font-semibold text-primary">Le Rucher d'Ahmed</span> les informations suivantes :
+                                    Conformément aux dispositions des articles 6-III et 19 de la Loi n° 2004-575 du 21 juin 2004 pour la Confiance dans l&apos;économie numérique, dite L.C.E.N., nous portons à la connaissance des utilisateurs et visiteurs du site <span className="font-semibold text-primary">Le Rucher d&apos;Ahmed</span> les informations suivantes :
                                 </p>
                             </section>
                             {/* Identité entreprise */}
@@ -80,13 +83,13 @@ export default function MentionsLegalesPage() {
                                 <div className="bg-primary/10 px-6 py-4 border-b border-gray-200">
                                     <h2 className="text-lg font-bold flex items-center gap-2">
                                         <IdCard className="text-primary dark:text-primary" />
-                                        Identité de l'entreprise
+                                        Identité de l&apos;entreprise
                                     </h2>
                                 </div>
                                 <div className="divide-y divide-border-light">
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Raison Sociale</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">Le Rucher d'Ahmed</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">Le Rucher d&apos;Ahmed</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Statut Juridique</dt>
@@ -127,7 +130,7 @@ export default function MentionsLegalesPage() {
                                 </a>
                             </section>
                         </div>
-                    </main>
+                    </article>
                 </div>
             </div>
         </div >

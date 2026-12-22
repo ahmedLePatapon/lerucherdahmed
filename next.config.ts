@@ -1,31 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  // ajoute la source pr les image https://images.unsplash.com
-  images: {
-    // Allow the images.unsplash.com hostname for next/image
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        port: "",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "picsum.photos",
-        port: "",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "lh3.googleusercontent.com",
-        port: "",
-        pathname: "/**",
-      },
-    ],
-  },
-  /* config options here */
-};
+// Toutes les images sont servies depuis /public : aucun domaine externe n'est autorisé.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

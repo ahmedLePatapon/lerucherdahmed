@@ -10,9 +10,10 @@ export const whyOurHoneyContent = {
             "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique et naturel.",
         description:
             "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique et naturel.",
+        backgroundImage: "/images/rucher/ruches-nature.jpg",
         cta: {
             label: "Découvrir notre méthode",
-            link: "/notre-methode",
+            link: "/notre-apiculture",
         },
     },
     engagement: {
@@ -71,7 +72,7 @@ export const whyOurHoneyContent = {
             "De l’installation des ruches à la mise en pot, toutes les étapes sont réalisées par nos soins dans le respect des abeilles et du rythme naturel.",
         cta: {
             label: "En savoir plus sur notre méthode",
-            link: "/notre-methode",
+            link: "/notre-apiculture",
         },
     },
     finalCta: {
@@ -79,8 +80,8 @@ export const whyOurHoneyContent = {
         text:
             "En choisissant notre miel, vous soutenez une apiculture durable et redécouvrez le goût authentique du miel.",
         buttons: [
-            { label: "Découvrir nos miels", link: "/boutique" },
-            { label: "Commander en ligne", link: "/boutique" },
+            { label: "Découvrir nos miels", link: "/nos-miels" },
+            { label: "Nous contacter", link: "/contact" },
         ],
     },
 };

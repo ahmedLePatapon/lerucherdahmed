@@ -22,7 +22,7 @@ export function ContactDPO() {
             <div className="grid grid-cols-1 md:grid-cols-2 border-t border-surface-border border-gray-200 pt-6">
                 <div className="flex flex-col gap-1 py-2 pr-2 border-r border-transparent md:border-surface-border md:border-gray-200">
                     <p className="text-primary text-xs font-bold uppercase tracking-wider mb-1">Responsable du traitement</p>
-                    <p className="text-brand-main text-base font-bold">Le Rucher d'Ahmed SARL</p>
+                    <p className="text-brand-main text-base font-bold">Le Rucher d&apos;Ahmed SARL</p>
                     <p className="text-gray-500 text-sm">12 Chemin des Abeilles, 84000 Avignon</p>
                 </div>
                 <div className="flex flex-col gap-1 py-2 md:pl-8">

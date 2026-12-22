@@ -1,11 +1,14 @@
+import { pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 import Link from "next/link"
 import { getAllRencontres } from "@/lib/data/rencontres"
 import { PageHeader } from "@/components/sections"
 
-export const metadata = {
-    title: "Nos Rencontres - Le Rucher d'Ahmed",
+export const metadata: Metadata = pageMetadata({
+    title: "Nos Rencontres",
     description: "Découvrez toutes nos histoires et rencontres autour de l'apiculture et du miel artisanal.",
-}
+    path: "/rencontre",
+});
 
 export default function RencontresPage() {
     const rencontres = getAllRencontres()
@@ -58,7 +61,7 @@ export default function RencontresPage() {
                                         {/* Lien de lecture */}
                                         <div className="mt-4 pt-4 border-t border-gray-100">
                                             <span className="inline-flex items-center text-primary font-semibold text-sm group-hover:text-primary-dark transition-colors">
-                                                Lire l'histoire
+                                                Lire l&apos;histoire
                                                 <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                                                 </svg>

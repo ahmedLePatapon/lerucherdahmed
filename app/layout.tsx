@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -26,15 +27,24 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Le Rucher d'Ahmed" }],
   creator: "Le Rucher d'Ahmed",
+  metadataBase: new URL(siteUrl),
+  manifest: "/site.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
   openGraph: {
     type: "website",
     locale: "fr_FR",
-    url: "https://lerucherdahmed.fr",
-    siteName: "Le Rucher d'Ahmed",
-    title: "Le Rucher d'Ahmed - Miel Artisanal 100% Naturel",
-    description:
-      "Découvrez nos miels artisanaux 100% naturels, récoltés avec passion en Charente.",
+    siteName,
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F2B705",
 };
 
 export default function RootLayout({
@@ -44,16 +54,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <head>
-        <link rel="manifest" href="/site.webmanifest" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#ffffff" />
-      </head>
-
       <body className={`${plusJakartaSans.variable} font-sans`}>
         {children}
       </body>

@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ExternalLink, Save, X } from "lucide-react";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { FormSection } from "@/components/ui/FormSection";
 import { ProductGeneralInfo } from "@/components/admin/product/ProductGeneralInfo";
@@ -35,7 +34,7 @@ export default function ProductEditPage({ params }: PageProps) {
         handleSubmit,
         formState: { errors, isDirty },
         setValue,
-        watch,
+        control,
         reset,
     } = useForm<ProductSchemaType>({
         resolver: zodResolver(productSchema),
@@ -56,14 +55,16 @@ export default function ProductEditPage({ params }: PageProps) {
             carbs: "",
             protein: "",
             sugars: "",
-            geographicalOrigin: "",
-            beekeeperNotes: "",
+            fat: "",
+            origin: "",
+            bestBefore: "",
+            beekeeperNote: "",
         },
     });
 
-    const images = watch("images");
-    const mainImageIndex = watch("mainImageIndex");
-    const productName = watch("name");
+    const images = useWatch({ control, name: "images" });
+    const mainImageIndex = useWatch({ control, name: "mainImageIndex" });
+    const productName = useWatch({ control, name: "name" });
 
     useEffect(() => {
         async function loadProduct() {
@@ -80,10 +81,10 @@ export default function ProductEditPage({ params }: PageProps) {
                     name: data.name || "",
                     slug: data.slug || "",
                     price: data.price || 0,
-                    badge: (data.badge as any) || "none",
+                    badge: data.badge ?? "none",
                     shortDescription: data.shortDescription || "",
                     description: data.description || "",
-                    images: data.images || (data.image ? [data.image] : []),
+                    images: data.images,
                     mainImageIndex: 0,
                     weight: data.weight || "",
                     harvestYear: data.specs?.harvestYear || "",
@@ -93,8 +94,10 @@ export default function ProductEditPage({ params }: PageProps) {
                     carbs: data.nutrition?.carbs || "",
                     protein: data.nutrition?.protein || "",
                     sugars: data.nutrition?.sugars || "",
-                    geographicalOrigin: data.apicultureNotes?.geographicalOrigin || "",
-                    beekeeperNotes: data.apicultureNotes?.beekeeperNotes || "",
+                    fat: data.nutrition?.fat || "",
+                    origin: data.specs?.origin || "",
+                    bestBefore: data.specs?.bestBefore || "",
+                    beekeeperNote: data.beekeeperNote || "",
                 });
             } catch (error) {
                 console.error("Error loading product:", error);
@@ -122,32 +125,33 @@ export default function ProductEditPage({ params }: PageProps) {
         setSaveSuccess(false);
 
         try {
+            // L'image principale passe en premier
+            const mainImage = data.images[data.mainImageIndex] ?? data.images[0];
+            const orderedImages = [mainImage, ...data.images.filter((src) => src !== mainImage)];
             const payload: Partial<Product> = {
                 name: data.name,
                 slug: data.slug,
                 price: data.price,
-                badge: data.badge as any,
+                badge: data.badge === "none" ? null : data.badge,
                 shortDescription: data.shortDescription,
                 description: data.description,
-                images: data.images,
-                image: data.images && data.images.length > 0 ? data.images[0] : "",
+                images: orderedImages,
                 weight: data.weight,
                 specs: {
-                    weight: data.weight,
+                    origin: data.origin,
                     harvestYear: data.harvestYear,
                     season: data.season,
                     tasteProfile: data.tasteProfile,
+                    bestBefore: data.bestBefore,
                 },
                 nutrition: {
                     energy: data.energy,
                     carbs: data.carbs,
                     protein: data.protein,
                     sugars: data.sugars,
+                    fat: data.fat,
                 },
-                apicultureNotes: {
-                    geographicalOrigin: data.geographicalOrigin,
-                    beekeeperNotes: data.beekeeperNotes,
-                },
+                beekeeperNote: data.beekeeperNote,
             };
 
             const res = await fetch(`/api/products/${productId}`, {
@@ -159,6 +163,8 @@ export default function ProductEditPage({ params }: PageProps) {
             if (!res.ok) throw new Error("Save failed");
 
             setPublicSlug(data.slug);
+            setValue("images", orderedImages);
+            setValue("mainImageIndex", 0);
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 3000);
         } catch (error) {
@@ -187,9 +193,9 @@ export default function ProductEditPage({ params }: PageProps) {
     return (
         <div className="flex-1 flex flex-col min-w-0">
             <header className="sticky top-0 bg-white z-10 border-b p-4 flex items-center justify-between">
-                {/* <div className="flex items-center space-x-4">
-                    <Breadcrumbs items={[{ label: "Admin", href: "/admin" }, { label: "Produits", href: "/admin/produits" }, { label: "Édition" }]} />
-                </div> */}
+                <p role="status" className={`text-sm font-medium ${saveError ? "text-red-600" : "text-green-700"}`}>
+                    {saveError ?? (saveSuccess ? "Produit enregistré" : "")}
+                </p>
 
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" disabled={!publicSlug} onClick={() => router.push(`/nos-miels/${publicSlug}`)}>
@@ -208,7 +214,7 @@ export default function ProductEditPage({ params }: PageProps) {
                 <h1 className="text-3xl lg:text-4xl font-black tracking-tight leading-tight">{productName}
                 </h1>
                 <p className="text-slate-500 dark:text-[#bcb69a]">Mettez à jour les détails, les spécifications et
-                    les notes d'apiculture.</p>
+                    les notes d&apos;apiculture.</p>
                 <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
                     <FormSection title="Informations générales">
                         <ProductGeneralInfo register={register} errors={errors} onGenerateSlug={generateSlug} />
@@ -237,6 +243,9 @@ export default function ProductEditPage({ params }: PageProps) {
                         </FormSection>
                     </div>
 
+                    <FormSection title="Notes d'apiculture">
+                        <ProductApiNotes register={register} errors={errors} />
+                    </FormSection>
                 </form>
             </div>
         </div>

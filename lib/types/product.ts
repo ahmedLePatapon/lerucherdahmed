@@ -1,3 +1,22 @@
+export type ProductBadge = "best-seller" | "nouveau" | "douceur" | "intense";
+
+export interface ProductSpecs {
+    origin?: string;
+    harvestYear?: string;
+    season?: string;
+    tasteProfile?: string;
+    bestBefore?: string;
+}
+
+// Valeurs pour 100 g, sans unité : kcal pour l'énergie, grammes pour le reste
+export interface ProductNutrition {
+    energy?: string;
+    carbs?: string;
+    sugars?: string;
+    protein?: string;
+    fat?: string;
+}
+
 export interface Product {
     id: string;
     name: string;
@@ -5,9 +24,8 @@ export interface Product {
     price: number;
     description: string;
     shortDescription: string;
-    image: string;
-    images?: string[]; // Images supplémentaires
-    badge?: "best-seller" | "nouveau" | "douceur" | "intense" | "none";
+    images: string[]; // La première est l'image principale
+    badge?: ProductBadge | null;
     rating: number;
     weight: string;
     harvest?: string;
@@ -16,42 +34,8 @@ export interface Product {
     taste?: "doux" | "moyen" | "intense";
     inStock: boolean;
     featured: boolean;
-    specs?: {
-        weight?: string;
-        harvestYear?: string;
-        season?: string;
-        tasteProfile?: string;
-    };
-    nutrition?: {
-        energy?: string;
-        carbs?: string;
-        protein?: string;
-        sugars?: string;
-    };
-    apicultureNotes?: {
-        geographicalOrigin?: string;
-        beekeeperNotes?: string;
-    };
     quantity?: number;
-}
-
-export interface ProductFormData {
-    name: string;
-    slug: string;
-    price: number;
-    badge: "best-seller" | "nouveau" | "douceur" | "intense" | "none";
-    shortDescription: string;
-    description: string;
-    images: string[];
-    mainImageIndex: number;
-    weight: string;
-    harvestYear: string;
-    season: string;
-    tasteProfile: string;
-    energy: string;
-    carbs: string;
-    protein: string;
-    sugars: string;
-    geographicalOrigin: string;
-    beekeeperNotes: string;
+    specs?: ProductSpecs;
+    nutrition?: ProductNutrition;
+    beekeeperNote?: string;
 }

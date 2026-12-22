@@ -1,4 +1,4 @@
-import { forwardRef, ButtonHTMLAttributes } from "react";
+import { forwardRef, AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -9,7 +9,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     isLoading?: boolean;
 }
 
-const Button = forwardRef<any, ButtonProps>(
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     (
         {
             as = "button",
@@ -47,8 +47,12 @@ const Button = forwardRef<any, ButtonProps>(
 
         if (as === "a") {
             return (
-                // eslint-disable-next-line jsx-a11y/anchor-has-content
-                <a ref={ref} className={classStr} aria-disabled={disabled || isLoading} {...(props as any)}>
+                <a
+                    ref={ref as unknown as Ref<HTMLAnchorElement>}
+                    className={classStr}
+                    aria-disabled={disabled || isLoading}
+                    {...(props as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)}
+                >
                     {isLoading ? (
                         <svg
                             className="animate-spin h-5 w-5"
@@ -81,7 +85,7 @@ const Button = forwardRef<any, ButtonProps>(
                 ref={ref}
                 className={classStr}
                 disabled={disabled || isLoading}
-                {...(props as any)}
+                {...props}
             >
                 {isLoading ? (
                     <svg

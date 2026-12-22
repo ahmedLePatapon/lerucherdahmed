@@ -51,7 +51,7 @@ export function Logo({ variant = "dark", size = "md", className, admin = false, 
             {
                 admin ? (
                     <div>
-                        <h3 className="text-white text-base font-bold leading-none">Le Rucher d'Ahmed</h3>
+                        <h3 className="text-white text-base font-bold leading-none">Le Rucher d&apos;Ahmed</h3>
                         <p className="text-gray-400 text-xs mt-1">Administration</p>
                     </div>
                 ) : (

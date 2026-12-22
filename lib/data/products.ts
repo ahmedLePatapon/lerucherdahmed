@@ -23,27 +23,6 @@ export interface Product {
 
 export const products: Product[] = [
     {
-        id: "1",
-        name: "Miel de Lavande",
-        slug: "miel-de-lavande",
-        price: 12.0,
-        description:
-            "Un miel crémeux aux notes florales délicates, récolté sur les plateaux ensoleillés de Provence. Sa couleur dorée et sa texture onctueuse en font un incontournable pour les amateurs de saveurs subtiles.",
-        shortDescription:
-            "Un miel crémeux aux notes florales délicates, récolté sur les plateaux ensoleillés de Provence.",
-        // image: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=800&q=80",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCYkPLxTy8_0jXmFoYa53BEm3W3QISNDYkTf8y20zGEbK7LPL9h8Njm1EHzfHyinaY0lLM8OmyK1oQPQUOht4s6yw4tYre-5DX-aeuYBQ1ZS9YdFMJ2RFdR2A4Dc9kMk26FFpJSuNtUiYD0zcR2zojYdiz6hTAlo1LgtoYTueH5SfXQHyeNoGgqKxiBjKd1KnmYDhm3BLo40p0SP2L3lvgnp93Yq7Py0WwutaJ6yGok8mAngXk1caWgYrDwHxolQb8X7q3et2Dxt9c",
-        badge: "best-seller",
-        rating: 4.9,
-        weight: "500g",
-        harvest: "Juillet",
-        usage: "Idéal sur tartines et dans le thé",
-        season: "été",
-        taste: "doux",
-        inStock: true,
-        featured: true,
-    },
-    {
         id: "2",
         name: "Miel d'Acacia",
         slug: "miel-acacia",
@@ -52,7 +31,7 @@ export const products: Product[] = [
             "Limpide et liquide, ce miel est apprécié pour sa grande douceur et son index glycémique modéré. Parfait pour sucrer les thés et infusions sans en altérer les saveurs.",
         shortDescription:
             "Limpide et liquide, apprécié pour sa grande douceur et son index glycémique modéré.",
-        image: "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=800&q=80",
+        image: "/images/products/miel-acacia.jpg",
         badge: "douceur",
         rating: 4.8,
         weight: "500g",
@@ -72,7 +51,7 @@ export const products: Product[] = [
             "Un miel de caractère, corsé et boisé, parfait pour les amateurs de saveurs puissantes. Sa couleur ambrée foncée et son goût persistant en font un allié idéal des fromages et plats rustiques.",
         shortDescription:
             "Un miel de caractère, corsé et boisé, parfait pour les amateurs de saveurs puissantes.",
-        image: "https://images.unsplash.com/photo-1471943311424-646960669fbc?w=800&q=80",
+        image: "/images/products/miel-chataignier.jpg",
         badge: "intense",
         rating: 5.0,
         weight: "500g",
@@ -92,7 +71,7 @@ export const products: Product[] = [
             "Un miel onctueux récolté en début de saison, aux notes florales délicates rappelant les vergers en fleurs. Sa texture crémeuse et son goût subtil en font un favori du petit-déjeuner.",
         shortDescription:
             "Un miel onctueux récolté en début de saison. Notes florales délicates.",
-        image: "https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=800&q=80",
+        image: "/images/products/miel-printemps.jpg",
         badge: "nouveau",
         rating: 4.7,
         weight: "500g",
@@ -101,7 +80,7 @@ export const products: Product[] = [
         season: "printemps",
         taste: "doux",
         inStock: true,
-        featured: false,
+        featured: true,
         specs: {
             "Origine": "Rucher de Charente",
             "Poids net": "500g",
@@ -126,7 +105,7 @@ export const products: Product[] = [
             "Un miel blanc à la texture fine et crémeuse, récolté sur les vastes champs dorés de colza. Son goût délicat et sa consistance en font un excellent ingrédient pour la cuisine et la pâtisserie.",
         shortDescription:
             "Un miel blanc à la texture fine, récolté sur les vastes champs dorés.",
-        image: "https://picsum.photos/seed/miel-colza/800/600",
+        image: "/images/products/miel-colza.jpg",
         rating: 4.6,
         weight: "500g",
         harvest: "Mai",
@@ -145,7 +124,7 @@ export const products: Product[] = [
             "Le reflet de la biodiversité locale. Un mélange naturel des nectars de saison, offrant un bouquet de saveurs unique qui varie d'une récolte à l'autre.",
         shortDescription:
             "Le reflet de la biodiversité locale. Un mélange naturel des nectars de saison.",
-        image: "https://picsum.photos/seed/miel-toutes-fleurs/800/600",
+        image: "/images/products/miel-fleurs.jpg",
         rating: 4.8,
         weight: "500g",
         harvest: "Juin",

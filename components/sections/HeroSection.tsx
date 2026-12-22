@@ -24,9 +24,7 @@ export function HeroSection({
                 <div className="absolute inset-0 bg-linear-to-r from-background-dark/90 via-background-dark/70 to-transparent z-10" />
                 <div
                     className="w-full h-full bg-cover bg-center"
-                    style={{
-                        backgroundImage: `url(${backgroundImage})`,
-                    }}
+                    style={backgroundImage ? { backgroundImage: `url('${backgroundImage}')` } : undefined}
                 />
             </div>
 

@@ -1,4 +1,5 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Leaf, Award, Truck } from "lucide-react";
 import { PageHeader } from "@/components/sections/PageHeader";
 import { ProductCard } from "@/components/cards/ProductCard";
@@ -6,41 +7,20 @@ import { FeatureCard } from "@/components/cards/FeatureCard";
 import { CTASection } from "@/components/sections/CTASection";
 import { products } from "@/lib/data/products";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: "Nos Miels",
     description:
-        "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore. 100% naturel, récolté en Charente.",
-    openGraph: {
-        title: "Nos Miels — Le Rucher d&apos;Ahmed",
-        description:
-            "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
-        url: "https://lerucherdahmed.fr/nos-miels",
-        siteName: "Le Rucher d&apos;Ahmed",
-        images: [
-            {
-                url: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80",
-                width: 1200,
-                height: 630,
-                alt: "Nos miels",
-            },
-        ],
-        type: "website",
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "Nos Miels — Le Rucher d&apos;Ahmed",
-        description:
-            "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
-        images: ["https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80"],
-    },
-};
+        "Découvrez notre gamme de miels artisanaux : acacia, châtaignier, printemps, colza et toutes fleurs. 100% naturel, récolté en Charente.",
+    path: "/nos-miels",
+    image: { url: "/images/og/nos-miels.jpg", width: 1200, height: 630, alt: "Pot de miel toutes fleurs du Rucher d'Ahmed" },
+});
 
 const advantages = [
     {
         icon: Leaf,
         title: "100% Pur & Naturel",
         description:
-            "Nos miels sont récoltés et mis en pot sans aucun traitement ni ajout. La pureté à l&apos;état brut.",
+            "Nos miels sont récoltés et mis en pot sans aucun traitement ni ajout. La pureté à l’état brut.",
     },
     {
         icon: Award,
@@ -99,7 +79,7 @@ export default function NosMielsPage() {
 
             <CTASection
                 title="Une question sur nos miels ?"
-                description="N&apos;hésitez pas à nous contacter pour en savoir plus sur nos produits et notre méthode de production."
+                description="N’hésitez pas à nous contacter pour en savoir plus sur nos produits et notre méthode de production."
                 primaryCTA={{ label: "Nous contacter", href: "/contact" }}
                 secondaryCTA={{ label: "Découvrir nos ruchers", href: "/nos-ruchers" }}
             />

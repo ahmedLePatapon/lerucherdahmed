@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Maquettes HTML exportées (non compilées)
+    "design/**",
+    "stitch_propos_le_rucher_d_ahmed/**",
   ]),
 ]);
 

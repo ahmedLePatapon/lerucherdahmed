@@ -7,7 +7,7 @@ export const ourApicultureContent: Rencontre = {
     titleHighlight: "Respectueuse et responsable",
     badge: "Notre engagement",
     description: "Découvrez notre apiculture artisanale : respectueuse des abeilles et des terroirs, produisant un miel pur, local et non transformé.",
-    backgroundImage: "https://images.unsplash.com/photo-1590334280707-9d5e0f60a539?w=1920&q=80&auto=format&fit=crop",
+    backgroundImage: "/images/hero-notre-apiculture.jpg",
 
     chapterStory: {
         badge: "Notre philosophie",
@@ -19,7 +19,7 @@ export const ourApicultureContent: Rencontre = {
             ]
         },
         image: {
-            src: "https://images.unsplash.com/photo-1586194080857-4c24808227f7?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            src: "/images/rucher/ruches-nature.jpg",
             alt: "Ruches installées dans un environnement naturel préservé"
         }
     },

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 // Page Politique de Confidentialité - Le Rucher d'Ahmed
 import { Accordion } from "@/components/ui/Accordion"
 import { InfoCard } from "@/components/ui/InfoCard"
@@ -7,11 +9,12 @@ import { ContactDPO } from "@/components/sections/ContactDPO"
 import { TableOfContents } from "@/components/sections/TableOfContents"
 import { HeroSectionP } from "@/components/sections/HeroSectionP"
 
-export const metadata = {
-    title: "Politique de Confidentialité - Le Rucher d'Ahmed",
+export const metadata: Metadata = pageMetadata({
+    title: "Politique de confidentialité",
     description:
         "Découvrez comment nous protégeons vos données personnelles lorsque vous dégustez nos miels.",
-}
+    path: "/politique-de-confidentialite",
+});
 
 const items = [
     { href: "#introduction", label: "Introduction", active: true },
@@ -54,7 +57,7 @@ export default function PolitiqueConfidentialitePage() {
                     <aside className="lg:col-span-3 hidden lg:block">
                         <TableOfContents items={items} />
                     </aside>
-                    <main className="lg:col-span-9 flex flex-col gap-12">
+                    <article className="lg:col-span-9 flex flex-col gap-12">
                         <HeroSectionP
                             badge="Légal"
                             title="Politique de"
@@ -65,7 +68,7 @@ export default function PolitiqueConfidentialitePage() {
                         {/* Intro */}
                         <div className="prose max-w-none">
                             <p className="text-lg leading-relaxed text-gray-800">
-                                Cette politique de confidentialité décrit les pratiques de <strong className="text-brand-main">Le Rucher d'Ahmed SARL</strong> concernant la collecte, l'utilisation et la divulgation de vos informations que nous recueillons lorsque vous utilisez notre site web. En accédant au service, vous consentez à la collecte et à l'utilisation de vos informations conformément à cette politique de confidentialité.
+                                Cette politique de confidentialité décrit les pratiques de <strong className="text-brand-main">Le Rucher d&apos;Ahmed SARL</strong> concernant la collecte, l&apos;utilisation et la divulgation de vos informations que nous recueillons lorsque vous utilisez notre site web. En accédant au service, vous consentez à la collecte et à l&apos;utilisation de vos informations conformément à cette politique de confidentialité.
                             </p>
                         </div>
                         {/* Accordéons collecte des données */}
@@ -96,7 +99,7 @@ export default function PolitiqueConfidentialitePage() {
                         <section id="contact" className="scroll-mt-28">
                             <ContactDPO />
                         </section>
-                    </main>
+                    </article>
                 </div>
             </div>
         </div>

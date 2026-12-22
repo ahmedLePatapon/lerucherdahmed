@@ -86,7 +86,7 @@ export const rencontres: Rencontre[] = [
         titleHighlight: "au Rythme des Abeilles",
         badge: "Depuis 2012",
         description: "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une pureté absolue.",
-        backgroundImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuCcvNGgz0D5l81wOQgG8d8XYeClsZHJD4cqMifsiwerO4XpcGXo_XMg9cpx1HwLbBkK2F5QtLAQ6Re-9DUu0ZXrPTjIHUYjpp1tER9BnyXcbB_71ISsYhnUjr6f4Ych3Umny-kcF03LxQFOc0GZZPGeL5W1kDRVODq0i1IzeeQUI0n1pb92RTBim9osse_EfznKsL5Vz7ZuUCjzpiRLz82KaIo8xtow9ncy6MCxlikk5cRqPCoBQagLUmelZmc48aRlPJa1VDrx8uc",
+        backgroundImage: "/images/rucher/ahmed-inspection.jpg",
         chapterStory: {
             badge: "Chapitre 1",
             title: "La Genèse d'une Vocation",
@@ -98,8 +98,8 @@ export const rencontres: Rencontre[] = [
                 ]
             },
             image: {
-                src: "https://lh3.googleusercontent.com/aida-public/AB6AXuACb4vwKahhYOUUk8f5kL4WWdsi8cT7t90MFDnws2XpbxEpWe5oVY4PV4n2PxhpdqpOg6s0NRHOdCjXumx3C0k5JXKnNdCg-8_d2xWqbdqpnq1RRJJA9kqyDFsAzf0D7IOudcWQKX2Td69lSx-tRIB8fH6WINu3m7A4e1xxF5uAsX_odJ4X8tPp4ZP2pBEVfwXamtIaZ5MurjV4hSuqeUDBR2BrWsw0XE5pvmt8wePODo29j-dt_oCDwySISPM78HI2vgbul_J5xew",
-                alt: "Ahmed dans son rucher, observant attentivement une ruche"
+                src: "/images/rucher/miel-rayon.jpg",
+                alt: "Miel coulant d'un rayon de cire"
             },
             quote: {
                 text: "L'apiculture n'est pas un métier, c'est une observation humble de la nature.",
@@ -168,15 +168,15 @@ export const rencontres: Rencontre[] = [
             subtitle: "Instants volés au cœur de la nature.",
             items: [
                 {
-                    id: "lavande",
-                    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuCYkPLxTy8_0jXmFoYa53BEm3W3QISNDYkTf8y20zGEbK7LPL9h8Njm1EHzfHyinaY0lLM8OmyK1oQPQUOht4s6yw4tYre-5DX-aeuYBQ1ZS9YdFMJ2RFdR2A4Dc9kMk26FFpJSuNtUiYD0zcR2zojYdiz6hTAlo1LgtoYTueH5SfXQHyeNoGgqKxiBjKd1KnmYDhm3BLo40p0SP2L3lvgnp93Yq7Py0WwutaJ6yGok8mAngXk1caWgYrDwHxolQb8X7q3et2Dxt9c",
-                    alt: "Champs de lavande en fleurs avec ruches",
-                    title: "Champs de Lavande",
-                    subtitle: "L'été en Provence"
+                    id: "vouharte",
+                    src: "/images/terroir_vouharte.jpg",
+                    alt: "Paysage de la vallée de Vouharte en Charente",
+                    title: "Nos Terroirs",
+                    subtitle: "La vallée de Vouharte"
                 },
                 {
                     id: "transparence",
-                    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuApHaDHy9FYFkgLFT3TUuPGN2K1t0S6DpX8OPQ6cEx7S7-2ClONY-zeI6GB15lhh7HSyHWFQrwEmjHtVNs4kFiWjKSjKbnatWE-Aenf5_WOl5OXHOVKcYiuMmQfuC1LWi6HCrIdqOVzOzwWrnHFxRmTblNKe-7x7QiwJCx-C5JcKsYJIPQ9DNdVvN-sRvDj00xIdcb6oU0cJ6-EyY_AS3klaMscuV-sGdiIpJVrSsigSeDaLpmi_kbT3_WrcgE9KHPYzUVFI6Xnyoo",
+                    src: "/images/rucher/miel-transparence.jpg",
                     alt: "Miel doré coulant avec transparence dorée",
                     title: "Transparence",
                     subtitle: "La lumière à travers l'Acacia",
@@ -184,7 +184,7 @@ export const rencontres: Rencontre[] = [
                 },
                 {
                     id: "inspection",
-                    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuCcvNGgz0D5l81wOQgG8d8XYeClsZHJD4cqMifsiwerO4XpcGXo_XMg9cpx1HwLbBkK2F5QtLAQ6Re-9DUu0ZXrPTjIHUYjpp1tER9BnyXcbB_71ISsYhnUjr6f4Ych3Umny-kcF03LxQFOc0GZZPGeL5W1kDRVODq0i1IzeeQUI0n1pb92RTBim9osse_EfznKsL5Vz7ZuUCjzpiRLz82KaIo8xtow9ncy6MCxlikk5cRqPCoBQagLUmelZmc48aRlPJa1VDrx8uc",
+                    src: "/images/rucher/ahmed-inspection.jpg",
                     alt: "Ahmed inspectant un cadre de ruche avec des abeilles",
                     title: "Inspection",
                     subtitle: "Veiller sur la reine",
@@ -192,7 +192,7 @@ export const rencontres: Rencontre[] = [
                 },
                 {
                     id: "ambre-noir",
-                    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuDR4tGQbBo4h9eAnmrFessczw06yz7qKiqB8NiVoZJVhdNG2VQToAIPEldzS-By2knaFU2Y308L8Juov_IbTpz01qRrY0-Ia-6JqftWaukb2tbAMwq_kZHcJXRO9t5cG_PREit3v7uuTYuv1vM144Gkoizw-fCl46ZHKDqZS7-LyN6peu_8TNczQBgtvXmLeY1TpRWy8BT9-jsvmnvajclVGC_bxhdqdE4NkQdH2--8Bf8EQ-HJHd0pos6LRewwDPDMqJAACET87CQ",
+                    src: "/images/rucher/miel-ambre-noir.jpg",
                     alt: "Pot de miel de châtaignier couleur ambre foncé",
                     title: "L'Ambre Noir",
                     subtitle: "Miel de Châtaignier"
@@ -224,7 +224,7 @@ export const rencontres: Rencontre[] = [
         titleHighlight: "un Moment Magique",
         badge: "Été 2013",
         description: "Le récit émouvant de cette première extraction de miel qui a marqué le début d'une aventure extraordinaire.",
-        backgroundImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuApHaDHy9FYFkgLFT3TUuPGN2K1t0S6DpX8OPQ6cEx7S7-2ClONY-zeI6GB15lhh7HSyHWFQrwEmjHtVNs4kFiWjKSjKbnatWE-Aenf5_WOl5OXHOVKcYiuMmQfuC1LWi6HCrIdqOVzOzwWrnHFxRmTblNKe-7x7QiwJCx-C5JcKsYJIPQ9DNdVvN-sRvDj00xIdcb6oU0cJ6-EyY_AS3klaMscuV-sGdiIpJVrSsigSeDaLpmi_kbT3_WrcgE9KHPYzUVFI6Xnyoo",
+        backgroundImage: "/images/rucher/miel-transparence.jpg",
         content: {
             sections: [
                 {
@@ -245,7 +245,7 @@ export const rencontres: Rencontre[] = [
         titleHighlight: "Respect et Durabilité",
         badge: "Notre Vision",
         description: "Comprendre notre approche unique de l'apiculture, basée sur le respect du vivant et la préservation de l'environnement.",
-        backgroundImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuACb4vwKahhYOUUk8f5kL4WWdsi8cT7t90MFDnws2XpbxEpWe5oVY4PV4n2PxhpdqpOg6s0NRHOdCjXumx3C0k5JXKnNdCg-8_d2xWqbdqpnq1RRJJA9kqyDFsAzf0D7IOudcWQKX2Td69lSx-tRIB8fH6WINu3m7A4e1xxF5uAsX_odJ4X8tPp4ZP2pBEVfwXamtIaZ5MurjV4hSuqeUDBR2BrWsw0XE5pvmt8wePODo29j-dt_oCDwySISPM78HI2vgbul_J5xew",
+        backgroundImage: "/images/rucher/miel-rayon.jpg",
         content: {
             sections: [
                 {

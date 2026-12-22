@@ -1,43 +1,65 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/sections/PageHeader";
-import { getProductBySlug } from "@/lib/data/products";
+import { getProductBySlug, products } from "@/lib/data/products";
+import { pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import ProductTabs from "@/components/product/ProductTabs";
 import { ProductsGrid } from "@/components/sections/ProductsGrid";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+    return products.map((product) => ({ slug: product.slug }));
+}
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-    const p = await params as { slug: string };
-    const product = getProductBySlug(p.slug);
+    const { slug } = await params;
+    const product = getProductBySlug(slug);
 
     if (!product) {
-        return { title: "Produit — Le Rucher d'Ahmed" };
+        return { title: "Produit introuvable" };
     }
 
-    return {
-        title: `${product.name} — Le Rucher d'Ahmed`,
+    return pageMetadata({
+        title: product.name,
         description: product.shortDescription,
-        openGraph: {
-            title: `${product.name} — Le Rucher d'Ahmed`,
-            description: product.shortDescription,
-            images: [{ url: product.image }],
-        },
-    } as Metadata;
+        path: `/nos-miels/${product.slug}`,
+        image: { url: product.image, width: 1024, height: 1024, alt: product.name },
+    });
 }
 
 export default async function ProductPage({ params }: Params) {
-    const p = await params as { slug: string };
-    const product = getProductBySlug(p.slug);
+    const { slug } = await params;
+    const product = getProductBySlug(slug);
 
     if (!product) notFound();
+
+    const productJsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        description: product.description,
+        image: `${SITE_URL}${product.image}`,
+        brand: { "@type": "Brand", name: SITE_NAME },
+        offers: {
+            "@type": "Offer",
+            price: product.price.toFixed(2),
+            priceCurrency: "EUR",
+            availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            url: `${SITE_URL}/nos-miels/${product.slug}`,
+        },
+    };
 
     const images = product.image ? [product.image] : [];
 
     return (
         <>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }}
+            />
             <PageHeader badge="Produit" title={product.name} description={product.shortDescription} />
 
             <section className="py-16 bg-white">

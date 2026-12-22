@@ -16,16 +16,16 @@ export function ProductApiNotes({ register, errors }: ProductApiNotesProps) {
             <div>
                 <Input
                     label="Origine géographique"
-                    {...register("geographicalOrigin")}
-                    error={errors.geographicalOrigin?.message as string | undefined}
+                    {...register("origin")}
+                    error={errors.origin?.message as string | undefined}
                 />
             </div>
 
             <div>
                 <Textarea
-                    label="Notes de l'apiculteur"
-                    {...register("beekeeperNotes")}
-                    error={errors.beekeeperNotes?.message as string | undefined}
+                    label="Mot de l'apiculteur"
+                    {...register("beekeeperNote")}
+                    error={errors.beekeeperNote?.message as string | undefined}
                 />
             </div>
         </div>

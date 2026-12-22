@@ -1,7 +1,7 @@
 import React from "react";
-import { Leaf, MapPin, Heart } from "lucide-react";
+import { Leaf, MapPin, Heart, type LucideIcon } from "lucide-react";
 
-const icons: Record<string, any> = { Leaf, MapPin, Heart };
+const icons: Record<string, LucideIcon> = { Leaf, MapPin, Heart };
 
 interface ValueItem {
     icon: string;

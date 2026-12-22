@@ -1,29 +1,7 @@
-export interface Product {
-    id: string;
-    name: string;
-    slug: string;
-    price: number;
-    description: string;
-    shortDescription: string;
-    image: string;
-    badge?: "best-seller" | "nouveau" | "douceur" | "intense";
-    rating: number;
-    weight: string;
-    harvest?: string;
-    usage?: string;
-    season?: "printemps" | "été" | "automne" | "toutes";
-    taste?: "doux" | "moyen" | "intense";
-    inStock: boolean;
-    featured: boolean;
-    specs?: Record<string, string>;
-    nutrition?: Record<string, string>;
-    apiculteurNote?: string;
-    quantity?: number;
-}
+import type { Product } from "@/lib/types/product";
+import raw from "./products.json";
 
-import raw from './products.json';
-
-export const products: Product[] = ((raw as any).products ?? []) as Product[];
+export const products: Product[] = raw.products as Product[];
 
 export const featuredProducts = products.filter((p) => p.featured);
 

@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getProductById, getProducts, updateProduct } from '@/lib/api/products';
+import { NextResponse } from 'next/server';
+import { getProducts } from '@/lib/api/products';
 
-export async function GET(
-    request: NextRequest,
-) {
+export async function GET() {
     try {
         const products = await getProducts();
 

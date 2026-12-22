@@ -1,4 +1,4 @@
-
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { Leaf, Award, Truck } from "lucide-react";
@@ -9,34 +9,11 @@ import { CTASection } from "@/components/sections/CTASection";
 import { products } from "@/lib/data/products";
 import LoadingNosMiels from "./loading";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: "Nos Miels",
-    description:
-        "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore. 100% naturel, récolté en Charente.",
-    openGraph: {
-        title: "Nos Miels — Le Rucher d'Ahmed",
-        description:
-            "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
-        url: "https://lerucherdahmed.fr/nos-miels",
-        siteName: "Le Rucher d'Ahmed",
-        images: [
-            {
-                url: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80",
-                width: 1200,
-                height: 630,
-                alt: "Nos miels",
-            },
-        ],
-        type: "website",
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "Nos Miels — Le Rucher d'Ahmed",
-        description:
-            "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore.",
-        images: ["https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=1200&q=80"],
-    },
-};
+    description: "Découvrez notre gamme de miels artisanaux : miel de lavande, acacia, châtaignier et plus encore. 100% naturel, récolté en Charente.",
+    path: "/nos-miels",
+});
 
 const advantages = [
     {

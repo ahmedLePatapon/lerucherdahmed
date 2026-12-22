@@ -2,7 +2,7 @@
 "use client";
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import { Hexagon, Home, Users, Globe, User, Settings, LogOut, X, ShoppingBasket, PackageOpen } from 'lucide-react';
+import { Hexagon, Home, Users, Globe, User, Settings, LogOut, X, PackageOpen } from 'lucide-react';
 import { Logo } from '../layout';
 import { NavItem } from './NavItem';
 
@@ -63,7 +63,7 @@ export default function Sidebar({ mobileOpen, onClose }: Props): React.ReactElem
                                         <Hexagon className="text-background-dark" size={20} />
                                     </div>
                                     <div>
-                                        <h1 className="text-white text-base font-bold leading-none">Le Rucher d'Ahmed</h1>
+                                        <h1 className="text-white text-base font-bold leading-none">Le Rucher d&apos;Ahmed</h1>
                                         <p className="text-gray-400 text-xs mt-1">Administration</p>
                                     </div>
                                 </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Star, ShoppingBag } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
-import type { Product } from "@/lib/data/products";
+import type { Product } from "@/lib/types/product";
 
 interface ProductCardProps {
     product: Product;
@@ -40,7 +40,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             <Link href={`/nos-miels/${product.slug}`} className="block">
                 <div className="aspect-4/3 bg-gray-100 relative overflow-hidden">
                     <Image
-                        src={product.image}
+                        src={product.images[0]}
                         alt={product.name}
                         fill
                         className="object-cover transition-transform duration-700 group-hover:scale-110"

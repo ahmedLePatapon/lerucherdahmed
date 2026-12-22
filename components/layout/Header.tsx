@@ -30,7 +30,9 @@ function HeaderWithPathname() {
 
 function HeaderContent({ pathname }: { pathname: string | null }) {
     return (
-        <header className="fixed top-0 z-50 w-full bg-background-light/90 backdrop-blur-md border-b border-border-light">
+        <header className="fixed top-0 z-50 w-full border-b border-border-light">
+            {/* Le flou est sur un calque à part : sur le header, il enfermerait le menu mobile (position fixed) */}
+            <div className="absolute inset-0 -z-10 bg-background-light/90 backdrop-blur-md" />
             <div className="max-w-7xl mx-auto px-4 lg:px-8">
                 <div className="flex items-center justify-between h-20">
                     <Logo />

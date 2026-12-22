@@ -17,8 +17,10 @@ export const productSchema = z.object({
     carbs: z.string().optional(),
     protein: z.string().optional(),
     sugars: z.string().optional(),
-    geographicalOrigin: z.string().optional(),
-    beekeeperNotes: z.string().optional(),
+    fat: z.string().optional(),
+    origin: z.string().optional(),
+    bestBefore: z.string().optional(),
+    beekeeperNote: z.string().optional(),
 });
 
 export type ProductSchemaType = z.infer<typeof productSchema>;

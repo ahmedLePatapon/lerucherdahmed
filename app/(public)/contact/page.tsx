@@ -1,34 +1,16 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageHeader } from "../../../components/sections/PageHeader";
 import { contactInfo } from "@/lib/data/contact";
+import { MapConsent } from "@/components/sections/MapConsent";
 import { ContactForm } from "@/components/contact/ContactForm";
 
 import { Metadata } from "next";
 
-export const metadata: Metadata = {
-    title: "Contact — Le Rucher d'Ahmed",
+export const metadata: Metadata = pageMetadata({
+    title: "Contact",
     description: "Contactez-nous pour commandes, visites ou questions sur nos miels.",
-    openGraph: {
-        title: "Contact — Le Rucher d'Ahmed",
-        description: "Contactez-nous pour commandes, visites ou questions sur nos miels.",
-        url: "https://lerucherdahmed.fr/contact",
-        siteName: "Le Rucher d'Ahmed",
-        images: [
-            {
-                url: "https://picsum.photos/seed/contact/1200/630",
-                width: 1200,
-                height: 630,
-                alt: "Contact — Le Rucher d'Ahmed",
-            },
-        ],
-        type: "website",
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "Contact — Le Rucher d'Ahmed",
-        description: "Contactez-nous pour commandes, visites ou questions sur nos miels.",
-        images: ["https://picsum.photos/seed/contact/1200/630"],
-    },
-};
+    path: "/contact",
+});
 
 export default function ContactPage() {
     return (
@@ -49,14 +31,7 @@ export default function ContactPage() {
                     <p className="text-text-muted">{contactInfo.address.street}</p>
                     <p className="text-text-muted">{contactInfo.address.postalCode} {contactInfo.address.city}</p>
                     <div className="mt-6 w-full h-64 bg-gray-100 rounded-lg overflow-hidden">
-                        <iframe
-                            src={contactInfo.mapEmbedUrl}
-                            width="100%"
-                            height="100%"
-                            loading="lazy"
-                            title="Carte du rucher"
-                            className="border-0"
-                        />
+                        <MapConsent src={contactInfo.mapEmbedUrl} title="Carte du rucher" />
                     </div>
                 </div>
             </div>

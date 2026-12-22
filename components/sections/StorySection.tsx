@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Quote } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ArrowRight } from "lucide-react";
 
 export function StorySection() {
     return (
@@ -19,8 +18,8 @@ export function StorySection() {
                                 sizes="(max-width: 1024px) 100vw, 50vw"
                             />
                             <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/80 to-transparent p-8">
-                                <p className="text-white text-lg font-medium">"Le respect de l'abeille est la clé d'un miel
-                                    d'exception."</p>
+                                <p className="text-white text-lg font-medium">&ldquo;Le respect de l&apos;abeille est la clé d&apos;un miel
+                                    d&apos;exception.&rdquo;</p>
                                 <p className="text-primary mt-2 font-bold">— Ahmed</p>
                             </div>
                         </div>

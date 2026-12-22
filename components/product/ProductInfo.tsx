@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import type { Product } from "@/lib/data/products";
+import type { Product } from "@/lib/types/product";
 
 interface Props {
     product: Product;

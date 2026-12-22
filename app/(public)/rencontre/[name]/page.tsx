@@ -1,3 +1,5 @@
+import Image from "next/image"
+import { pageMetadata } from "@/lib/seo"
 import { notFound } from "next/navigation"
 import { getRencontreBySlug, getAllRencontres } from "@/lib/data/rencontres"
 import {
@@ -31,14 +33,15 @@ export async function generateMetadata({ params }: RencontrePageProps) {
 
     if (!rencontre) {
         return {
-            title: "Rencontre non trouvée - Le Rucher d'Ahmed"
+            title: "Rencontre non trouvée"
         }
     }
 
-    return {
-        title: `${rencontre.title} ${rencontre.titleHighlight || ""} - Le Rucher d'Ahmed`.trim(),
+    return pageMetadata({
+        title: `${rencontre.title} ${rencontre.titleHighlight || ""}`.trim(),
         description: rencontre.description,
-    }
+        path: `/rencontre/${rencontre.slug}`,
+    })
 }
 
 export default async function RencontrePage({ params }: RencontrePageProps) {
@@ -128,7 +131,7 @@ export default async function RencontrePage({ params }: RencontrePageProps) {
                                     {section.type === 'quote' && (
                                         <blockquote className="border-l-4 border-primary pl-6 py-4 my-8 bg-white rounded-r-lg">
                                             <p className="text-xl font-serif italic text-text-main mb-2">
-                                                "{section.content}"
+                                                &ldquo;{section.content}&rdquo;
                                             </p>
                                             {section.author && (
                                                 <cite className="text-primary font-bold text-sm">
@@ -140,10 +143,13 @@ export default async function RencontrePage({ params }: RencontrePageProps) {
 
                                     {section.type === 'image' && section.imageUrl && (
                                         <div className="my-8">
-                                            <img
+                                            <Image
                                                 src={section.imageUrl}
-                                                alt={section.content}
-                                                className="w-full rounded-lg shadow-lg"
+                                                alt={section.content ?? ""}
+                                                width={1200}
+                                                height={800}
+                                                sizes="(max-width: 896px) 100vw, 896px"
+                                                className="w-full h-auto rounded-lg shadow-lg"
                                             />
                                             {section.content && (
                                                 <p className="text-center text-sm text-text-muted mt-2 italic">
@@ -160,7 +166,7 @@ export default async function RencontrePage({ params }: RencontrePageProps) {
                         <div className="mt-16 pt-12 border-t border-gray-200">
                             <div className="text-center">
                                 <h3 className="text-2xl font-serif font-bold text-text-main mb-8">
-                                    Découvrez d'autres rencontres
+                                    Découvrez d&apos;autres rencontres
                                 </h3>
                                 <div className="flex flex-wrap justify-center gap-4">
                                     {getAllRencontres()

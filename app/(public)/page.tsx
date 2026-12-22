@@ -1,3 +1,5 @@
+import { contactInfo } from "@/lib/data/contact";
+import { jsonLd, pageMetadata, siteName, siteUrl } from "@/lib/seo";
 import { Metadata } from "next";
 import {
   HeroSection,
@@ -8,35 +10,33 @@ import {
   CTASection,
 } from "@/components/sections";
 
-export const metadata: Metadata = {
-  title: "Le Rucher d'Ahmed — Miels artisanaux",
-  description: "Miels artisanaux récoltés avec soin en Charente — direct du producteur.",
-  openGraph: {
-    title: "Le Rucher d'Ahmed — Miels artisanaux",
+export const metadata: Metadata = pageMetadata({
+    title: "Miels artisanaux de Charente",
     description: "Miels artisanaux récoltés avec soin en Charente — direct du producteur.",
-    url: "https://lerucherdahmed.fr/",
-    siteName: "Le Rucher d'Ahmed",
-    images: [
-      {
-        url: "https://picsum.photos/seed/rucher/1200/630",
-        width: 1200,
-        height: 630,
-        alt: "Le Rucher d'Ahmed",
-      },
-    ],
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Le Rucher d'Ahmed — Miels artisanaux",
-    description: "Miels artisanaux récoltés avec soin en Charente — direct du producteur.",
-    images: ["https://picsum.photos/seed/rucher/1200/630"],
+    path: "/",
+});
+
+const localBusiness = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: siteName,
+  url: siteUrl,
+  image: `${siteUrl}/images/bannier_cognac.jpg`,
+  telephone: contactInfo.phone,
+  email: contactInfo.email,
+  // La rue sera ajoutée avec la vraie adresse du rucher
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: contactInfo.address.city,
+    postalCode: contactInfo.address.postalCode,
+    addressCountry: "FR",
   },
 };
 
 export default function HomePage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(localBusiness)} />
       <HeroSection
         // badge="Nouvelle récolte disponible"
         title="L'Or de la Nature, "

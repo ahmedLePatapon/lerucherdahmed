@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
 
 // Table des matières réutilisable pour pages légales
 // const items = [
@@ -100,15 +99,6 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
                             </a>
                         ))}
                     </nav>
-                </div>
-                <div className="rounded-xl bg-white p-4 border border-surface-border border-gray-200">
-                    <div className="flex items-center gap-3 mb-3">
-                        <ShieldCheck className="text-primary" />
-                        <p className="text-sm font-bold text-brand-black">Données Sécurisées</p>
-                    </div>
-                    <p className="text-xs text-gray-600 leading-relaxed">
-                        Vos informations sont cryptées et stockées sur des serveurs sécurisés en Europe.
-                    </p>
                 </div>
             </div>
         </>

@@ -63,6 +63,19 @@ export function ProductNutrition({ register, errors }: ProductNutritionProps) {
                 </div>
                 {errors.sugars && <span className="text-red-500 text-sm">{errors.sugars.message as string}</span>}
             </div>
+
+            <div>
+                <label className="block text-sm font-semibold text-text-main dark:text-text-light mb-2">Lipides</label>
+                <div className="flex items-stretch">
+                    <Input
+                        {...register("fat")}
+                        className="rounded-r-none"
+                        placeholder="0"
+                    />
+                    <div className="inline-flex items-center px-3 bg-slate-50 border border-l-0 border-border-light rounded-r-lg">g</div>
+                </div>
+                {errors.fat && <span className="text-red-500 text-sm">{errors.fat.message as string}</span>}
+            </div>
         </div>
     );
 }

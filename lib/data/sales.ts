@@ -33,9 +33,9 @@ export const salesTerms = {
         /** Ex. « Expédition sous 3 jours ouvrés, livraison en 2 à 4 jours ouvrés » */
         delay: "Expédition sous 3 jours ouvrés, livraison en 2 à 4 jours ouvrés" as string | null,
         /** Ex. « 6,90 € par colis, offerts dès 50 € d'achat » */
-        fees: "§,90 € par colis, offerts dès 50 € d'achat" as string | null,
+        fees: "6,90 € par colis, offerts dès 50 € d'achat" as string | null,
         /** Ex. « Retrait gratuit au rucher, sur rendez-vous » — mettre null si non proposé */
-        pickup: "Retrait gratuit au rucher, sur rendez- vous" as string | null,
+        pickup: "Retrait gratuit au rucher, sur rendez-vous" as string | null,
     },
     /**
      * Médiateur de la consommation (obligatoire, art. L612-1 du Code de la consommation).

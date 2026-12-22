@@ -1,4 +1,16 @@
-import { contactInfo, formatAddress } from "./contact";
+import { contactInfo, type ContactInfo } from "./contact";
+
+/**
+ * Adresse sur une ligne : « rue, code postal ville, pays ».
+ * Les champs vides sont ignorés.
+ */
+export function formatAddress(address: ContactInfo["address"]): string {
+    const cityLine = [address.postalCode, address.city].filter(Boolean).join(" ");
+    return [address.street, cityLine, address.country]
+        .map((part) => part?.trim())
+        .filter(Boolean)
+        .join(", ");
+}
 
 /**
  * Informations légales et conditions commerciales affichées sur les pages

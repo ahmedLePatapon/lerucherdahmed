@@ -57,7 +57,7 @@ export default function ContactPage() {
                         {address.postalCode} {address.city}, {address.country}
                     </p>
                     <div className="mt-6 w-full h-64 bg-gray-100 rounded-lg overflow-hidden">
-                        <MapConsent src={contactInfo.mapEmbedUrl} title="Carte : Cherves-Richemont, Charente" />
+                        <MapConsent src={contactInfo.mapEmbedUrl} title={`Carte : ${address.city}, Charente`} />
                     </div>
                 </div>
             </div>

@@ -16,24 +16,12 @@ export interface ContactInfo {
     mapEmbedUrl: string;
 }
 
-/**
- * Adresse sur une ligne : « rue, code postal ville, pays ».
- * Les champs vides sont ignorés.
- */
-export function formatAddress(address: ContactInfo["address"]): string {
-    const cityLine = [address.postalCode, address.city].filter(Boolean).join(" ");
-    return [address.street, cityLine, address.country]
-        .map((part) => part?.trim())
-        .filter(Boolean)
-        .join(", ");
-}
-
 export const contactInfo: ContactInfo = {
     phone: "+33 6 52 79 12 29",
     email: "contact@lerucherdahmed.fr",
     address: {
         street: "14 rue grande",
-        city: "Cherves-Richemont",
+        city: "Val-de-Cognac",
         postalCode: "16370",
         country: "France",
     },

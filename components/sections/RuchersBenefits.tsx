@@ -23,5 +23,3 @@ export function RuchersBenefits() {
         </section>
     );
 }
-
-export default RuchersBenefits;

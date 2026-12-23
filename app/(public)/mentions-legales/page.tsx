@@ -74,8 +74,8 @@ export default function MentionsLegalesPage() {
                             />
                             {/* Intro */}
                             <section>
-                                <p className="text-base md:text-lg leading-relaxed text-text-main-light dark:text-text-main-dark opacity-90">
-                                    Conformément aux dispositions des articles 6-III et 19 de la Loi n° 2004-575 du 21 juin 2004 pour la Confiance dans l&apos;économie numérique, dite L.C.E.N., nous portons à la connaissance des utilisateurs et visiteurs du site <span className="font-semibold text-primary">Le Rucher d&apos;Ahmed</span> les informations suivantes :
+                                <p className="text-base md:text-lg leading-relaxed text-text-main-light dark:text-text-main-dark">
+                                    Conformément aux dispositions des articles 6-III et 19 de la Loi n° 2004-575 du 21 juin 2004 pour la Confiance dans l&apos;économie numérique, dite L.C.E.N., nous portons à la connaissance des utilisateurs et visiteurs du site <span className="font-semibold text-primary-ink">Le Rucher d&apos;Ahmed</span> les informations suivantes :
                                 </p>
                             </section>
                             {/* Identité entreprise */}
@@ -86,7 +86,7 @@ export default function MentionsLegalesPage() {
                                         Identité de l&apos;entreprise
                                     </h2>
                                 </div>
-                                <div className="divide-y divide-border-light">
+                                <dl className="divide-y divide-border-light">
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Raison Sociale</dt>
                                         <dd className="text-text-main-light dark:text-text-main-dark font-medium">Le Rucher d&apos;Ahmed</dd>
@@ -113,7 +113,7 @@ export default function MentionsLegalesPage() {
                                             <a className="underline decoration-primary decoration-2 hover:bg-primary/20 transition-colors" href="mailto:contact@lerucherdahmed.fr">contact@lerucherdahmed.fr</a>
                                         </dd>
                                     </div>
-                                </div>
+                                </dl>
                             </section>
                             {/* Accordéons */}
                             <section id="data-collection" className="scroll-mt-28">

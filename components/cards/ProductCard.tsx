@@ -59,11 +59,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
             <div className="p-6">
                 <div className="flex justify-between items-start mb-2">
                     <Link href={`/nos-miels/${product.slug}`}>
-                        <h3 className="text-xl font-bold text-text-main group-hover:text-primary-dark transition-colors">
+                        <h3 className="text-xl font-bold text-text-main group-hover:text-primary-ink transition-colors">
                             {product.name}
                         </h3>
                     </Link>
-                    <div className="flex items-center gap-1 text-primary-dark text-sm">
+                    <div className="flex items-center gap-1 text-primary-ink text-sm">
                         <Star size={16} fill="currentColor" />
                         <span className="font-bold">{product.rating}</span>
                     </div>
@@ -76,6 +76,15 @@ export function ProductCard({ product, className }: ProductCardProps) {
                         <span className="text-xs text-text-muted">Pot de {product.weight}</span>
                         <span className="text-2xl font-bold text-text-main">{formattedPrice}</span>
                     </div>
+                    {product.inStock && (
+                        <Link
+                            href={`/commander?produit=${product.slug}`}
+                            className="inline-flex items-center h-10 px-4 rounded-lg bg-primary text-neutral-dark text-sm font-bold hover:bg-primary-dark transition-colors"
+                            aria-label={`Commander le ${product.name}`}
+                        >
+                            Commander
+                        </Link>
+                    )}
                 </div>
             </div>
         </div>

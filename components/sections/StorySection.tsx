@@ -26,7 +26,7 @@ export function StorySection() {
                     </div>
 
                     <div className="flex flex-col gap-6 lg:order-2">
-                        <span className="text-primary text-sm font-bold uppercase tracking-wider">Notre histoire</span>
+                        <span className="text-primary-ink text-sm font-bold uppercase tracking-wider">Notre histoire</span>
                         <h2 className="text-3xl md:text-4xl font-bold text-text-main">Une Rencontre, Une Vocation</h2>
                         <div className="space-y-4 text-text-muted leading-relaxed">
                             <p>
@@ -42,7 +42,7 @@ export function StorySection() {
                             <p className="text-text-muted text-sm mt-2">— Ahmed, Apiculteur depuis 1998</p>
                         </div>
 
-                        <Link href="/rencontre/histoire-passion" className="inline-flex items-center text-text-main hover:text-primary-dark transition-colors group w-fit font-bold decoration-2 underline-offset-4">
+                        <Link href="/rencontre/histoire-passion" className="inline-flex items-center text-text-main hover:text-primary-ink transition-colors group w-fit font-bold decoration-2 underline-offset-4">
                             <span className="border-b-2 border-primary pb-1">En savoir plus sur Ahmed</span>
                             <span className="ml-1 text-lg group-hover:translate-x-1 transition-transform"><ArrowRight size={20} /></span>
                         </Link>

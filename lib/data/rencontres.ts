@@ -78,7 +78,7 @@ export interface Rencontre {
     }
 }
 
-export const rencontres: Rencontre[] = [
+const rencontres: Rencontre[] = [
     {
         id: "histoire-passion",
         slug: "histoire-passion",

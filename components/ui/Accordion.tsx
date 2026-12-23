@@ -1,4 +1,4 @@
-import { User, Truck, CreditCard, Copyright, Server, FileUser, Cookie } from "lucide-react";
+import { User, Truck, CreditCard, Copyright, Server, FileUser, Cookie, Store, BarChart2 } from "lucide-react";
 
 // mapping des icônes disponibles
 const iconMap = {
@@ -9,6 +9,8 @@ const iconMap = {
     server: Server,
     cookie: Cookie,
     file_user: FileUser,
+    store: Store,
+    chart: BarChart2,
 } as const;
 
 // Accordéon réutilisable pour la collecte des données

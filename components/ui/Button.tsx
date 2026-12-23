@@ -1,7 +1,7 @@
 import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref } from "react";
 import { cn } from "@/lib/utils";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     as?: "a" | "button";
     href?: string;
     variant?: "primary" | "secondary" | "outline" | "ghost";
@@ -45,9 +45,9 @@ const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
             secondary:
                 "bg-accent text-white hover:bg-accent/90 rounded-lg shadow-lg shadow-accent/10",
             outline:
-                "bg-transparent border-2 border-[#E8E4DB] text-text-main hover:border-primary hover:text-primary rounded-lg",
+                "bg-transparent border-2 border-[#E8E4DB] text-text-main hover:border-primary hover:text-primary-ink rounded-lg",
             ghost:
-                "bg-transparent hover:bg-primary/10 text-text-main hover:text-primary rounded-lg",
+                "bg-transparent hover:bg-primary/10 text-text-main hover:text-primary-ink rounded-lg",
         };
 
         const sizes: Record<string, string> = {

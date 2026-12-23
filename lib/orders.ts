@@ -1,0 +1,206 @@
+import { containsLink } from "@/lib/antiSpam";
+import { products as catalog, type Product } from "@/lib/data/products";
+import {
+    pickupPoints,
+    pickupSettings,
+    pickupSlots,
+    upcomingPickupDates,
+    type PickupPoint,
+} from "@/lib/data/pickup";
+
+/**
+ * Libellé du bouton qui valide la commande, sur la page de confirmation. La loi
+ * exige qu'il indique sans ambiguïté que la commande oblige à payer
+ * (art. L221-14 du Code de la consommation).
+ */
+export const ORDER_SUBMIT_LABEL = "Commander et payer au retrait";
+
+/** Libellé du bouton du formulaire : il demande l'e-mail de confirmation, sans engager le client. */
+export const ORDER_REQUEST_LABEL = "Recevoir le lien de confirmation";
+
+/** Noms des champs du formulaire de commande. */
+export const ORDER_FIELDS = {
+    quantityPrefix: "qty-",
+    pickupPoint: "pickupPoint",
+    pickupDate: "pickupDate",
+    pickupSlot: "pickupSlot",
+    name: "name",
+    email: "email",
+    phone: "phone",
+    note: "note",
+    acceptTerms: "acceptTerms",
+    /** Champ piège invisible : rempli uniquement par les robots. */
+    honeypot: "website",
+} as const;
+
+type OrderField =
+    | "items"
+    | "pickupPoint"
+    | "pickupDate"
+    | "pickupSlot"
+    | "name"
+    | "email"
+    | "phone"
+    | "note"
+    | "acceptTerms";
+
+export type OrderErrors = Partial<Record<OrderField, string>>;
+
+interface OrderLine {
+    slug: string;
+    name: string;
+    weight: string;
+    unitPrice: number;
+    quantity: number;
+    total: number;
+}
+
+export interface Order {
+    reference: string;
+    lines: OrderLine[];
+    total: number;
+    pickup: { point: PickupPoint; date: string; slot: string };
+    customer: { name: string; email: string; phone: string; note: string };
+}
+
+export type OrderValidation =
+    | { ok: true; order: Omit<Order, "reference"> }
+    | { ok: false; errors: OrderErrors; spam?: boolean };
+
+interface FormValues {
+    get(name: string): FormDataEntryValue | null;
+}
+
+export interface ValidationContext {
+    now?: Date;
+    products?: Product[];
+    points?: PickupPoint[];
+    settings?: typeof pickupSettings;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function text(form: FormValues, name: string): string {
+    const value = form.get(name);
+    return typeof value === "string" ? value.trim() : "";
+}
+
+/** Arrondi au centime, pour éviter les erreurs de virgule flottante. */
+function roundCents(amount: number): number {
+    return Math.round(amount * 100) / 100;
+}
+
+/** Produits que l'on peut commander. */
+export function orderableProducts(products: Product[] = catalog): Product[] {
+    return products.filter((product) => product.inStock);
+}
+
+/**
+ * Valide une commande envoyée par le formulaire. Les prix et les disponibilités
+ * viennent toujours du catalogue, jamais du navigateur.
+ */
+export function validateOrder(
+    form: FormValues,
+    {
+        now = new Date(),
+        products = catalog,
+        points = pickupPoints,
+        settings = pickupSettings,
+    }: ValidationContext = {}
+): OrderValidation {
+    if (text(form, ORDER_FIELDS.honeypot)) {
+        return { ok: false, errors: {}, spam: true };
+    }
+
+    const errors: OrderErrors = {};
+
+    const lines: OrderLine[] = [];
+    for (const product of orderableProducts(products)) {
+        const raw = text(form, `${ORDER_FIELDS.quantityPrefix}${product.slug}`);
+        if (!raw) continue;
+        const quantity = Number(raw);
+        if (!Number.isInteger(quantity) || quantity < 0 || quantity > settings.maxQuantityPerProduct) {
+            errors.items = `Indiquez une quantité entre 0 et ${settings.maxQuantityPerProduct} pots par miel.`;
+            continue;
+        }
+        if (quantity === 0) continue;
+        lines.push({
+            slug: product.slug,
+            name: product.name,
+            weight: product.weight,
+            unitPrice: product.price,
+            quantity,
+            total: roundCents(product.price * quantity),
+        });
+    }
+    if (!errors.items && lines.length === 0) {
+        errors.items = "Choisissez au moins un pot de miel.";
+    }
+
+    const pointId = text(form, ORDER_FIELDS.pickupPoint);
+    const point = points.find((candidate) => candidate.id === pointId);
+    const date = text(form, ORDER_FIELDS.pickupDate);
+    const slot = text(form, ORDER_FIELDS.pickupSlot);
+    if (!point) {
+        errors.pickupPoint = "Choisissez un point de retrait.";
+    } else {
+        if (!upcomingPickupDates(point, now, settings).includes(date)) {
+            errors.pickupDate = "Choisissez une date de retrait parmi celles proposées.";
+        }
+        if (!pickupSlots(point).includes(slot)) {
+            errors.pickupSlot = "Choisissez un créneau de retrait.";
+        }
+    }
+
+    // Nom, e-mail et téléphone sur une seule ligne : ils apparaissent dans l'objet des e-mails.
+    const name = text(form, ORDER_FIELDS.name).replace(/\s+/g, " ");
+    const email = text(form, ORDER_FIELDS.email);
+    const phone = text(form, ORDER_FIELDS.phone).replace(/\s+/g, " ");
+    const note = text(form, ORDER_FIELDS.note);
+
+    if (name.length < 2 || name.length > 100) {
+        errors.name = "Indiquez vos nom et prénom.";
+    } else if (containsLink(name)) {
+        errors.name = "Votre nom ne doit pas contenir de lien.";
+    }
+    if (!EMAIL_PATTERN.test(email) || email.length > 200) {
+        errors.email = "Indiquez une adresse e-mail valide.";
+    }
+    if (phone.replace(/\D/g, "").length < 10 || phone.length > 30) {
+        errors.phone = "Indiquez un numéro de téléphone valide.";
+    }
+    if (note.length > 1000) {
+        errors.note = "Votre message ne doit pas dépasser 1 000 caractères.";
+    } else if (containsLink(note)) {
+        errors.note = "Votre message ne doit pas contenir de lien.";
+    }
+    if (!form.get(ORDER_FIELDS.acceptTerms)) {
+        errors.acceptTerms = "Vous devez accepter les conditions générales de vente.";
+    }
+
+    if (Object.keys(errors).length > 0 || !point) {
+        return { ok: false, errors };
+    }
+
+    return {
+        ok: true,
+        order: {
+            lines,
+            total: roundCents(lines.reduce((sum, line) => sum + line.total, 0)),
+            pickup: { point, date, slot },
+            customer: { name, email, phone, note },
+        },
+    };
+}
+
+/** Référence lisible : « RA-261223-7K4Q ». */
+export function createOrderReference(now: Date = new Date(), random: () => number = Math.random): string {
+    const stamp = now.toISOString().slice(2, 10).replace(/-/g, "");
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const suffix = Array.from({ length: 4 }, () => alphabet[Math.floor(random() * alphabet.length)]).join("");
+    return `RA-${stamp}-${suffix}`;
+}
+
+export function formatPrice(amount: number): string {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(amount);
+}

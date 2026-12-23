@@ -24,8 +24,8 @@ export function Header() {
                                 key={item.href}
                                 href={item.href}
                                 className={cn(
-                                    "text-sm font-medium transition-colors hover:text-primary",
-                                    pathname === item.href ? "text-primary" : "text-text-main"
+                                    "text-sm font-medium transition-colors hover:text-primary-ink",
+                                    pathname === item.href ? "text-primary-ink" : "text-text-main"
                                 )}
                             >
                                 {item.label}
@@ -34,8 +34,8 @@ export function Header() {
                     </nav>
 
                     <Link
-                        href="/nos-miels"
-                        className="hidden md:flex items-center gap-2 h-10 px-6 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition-colors"
+                        href="/commander"
+                        className="hidden md:flex items-center gap-2 h-10 px-6 bg-primary hover:bg-primary-dark text-neutral-dark text-sm font-bold rounded-lg transition-colors"
                     >
                         Commander
                         <ArrowRight size={16} />

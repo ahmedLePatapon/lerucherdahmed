@@ -6,7 +6,10 @@
   /* Couleurs principales */
   --color-primary: #F2B705;
   --color-primary-dark: #D98E04;
-  --color-accent: #6B8E23;
+  /* Ambre foncé pour le texte : le jaune de la marque n'est pas assez contrasté sur fond clair (WCAG AA). */
+  --color-primary-ink: #8F5F00;
+  --color-accent: #56751C;
+  --color-neutral-dark: #1C1C1C;
   
   /* Backgrounds */
   --color-background-light: #FAF7F2;

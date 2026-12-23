@@ -78,7 +78,7 @@ export function TableOfContents({ items = [] }: TableOfContentsProps) {
         <>
             <div className="sticky top-28 space-y-8">
                 <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary mb-4 px-3">Sommaire</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary-ink mb-4 px-3">Sommaire</h3>
                     <nav className="flex flex-col space-y-1">
                         {items.map((item: TableOfContentsItem) => (
                             <a

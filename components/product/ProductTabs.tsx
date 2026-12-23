@@ -21,14 +21,14 @@ export default function ProductTabs({ apiculteurNote, specs, nutrition, productN
                     <button
                         key={t}
                         onClick={() => setActive(i)}
-                        className={`px-4 py-2 rounded-full border ${i === active ? "bg-primary text-white border-primary" : "bg-white border-background-light"}`}
+                        className={`px-4 py-2 rounded-full border ${i === active ? "bg-primary text-neutral-dark border-primary" : "bg-white border-background-light"}`}
                     >
                         {t}
                     </button>
                 ))}
             </div>
 
-            <div className="prose">
+            <div>
                 {active === 0 && (
                     <div>
                         <p className="text-text-muted">{apiculteurNote ?? "Aucune note fournie."}</p>

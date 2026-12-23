@@ -75,5 +75,3 @@ export function RucherGallerySection({
         </section>
     )
 }
-
-export default RucherGallerySection

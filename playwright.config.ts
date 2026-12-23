@@ -1,0 +1,32 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+
+/**
+ * Tests de bout en bout sur le build de production.
+ * Lancer `npm run build` avant `npm run test:e2e`.
+ */
+export default defineConfig({
+    testDir: "tests/e2e",
+    fullyParallel: true,
+    forbidOnly: !!process.env.CI,
+    retries: process.env.CI ? 1 : 0,
+    reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+    use: {
+        baseURL: `http://localhost:${PORT}`,
+        locale: "fr-FR",
+        timezoneId: "Europe/Paris",
+        trace: "retain-on-failure",
+    },
+    projects: [
+        { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+        { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
+    ],
+    webServer: {
+        command: `npm run start -- --port ${PORT}`,
+        url: `http://localhost:${PORT}`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+        env: { ORDER_EMAIL_DRY_RUN: "1", NEXT_TELEMETRY_DISABLED: "1" },
+    },
+});

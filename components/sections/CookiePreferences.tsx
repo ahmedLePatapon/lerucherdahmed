@@ -1,4 +1,4 @@
-import { MapPin, ShieldCheck } from "lucide-react";
+import { BarChart2, MapPin, ShieldCheck } from "lucide-react";
 
 // Section « Cookies & Traceurs » : décrit les cookies réellement utilisés par le site.
 export function CookiePreferences() {
@@ -15,6 +15,16 @@ export function CookiePreferences() {
                             <h4 className="text-brand-black font-semibold">Aucun traceur par défaut</h4>
                             <p className="text-xs text-gray-600 mt-1">
                                 La navigation sur le site ne dépose aucun cookie soumis à consentement.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-start gap-4 p-4 rounded-lg bg-off-white border border-surface-border border-gray-200">
+                        <BarChart2 className="text-primary mt-1 shrink-0" aria-hidden="true" />
+                        <div>
+                            <h4 className="text-brand-black font-semibold">Mesure d&apos;audience sans cookie</h4>
+                            <p className="text-xs text-gray-600 mt-1">
+                                Vercel Web Analytics compte les pages vues sans déposer de cookie ni identifier les
+                                visiteurs : aucun consentement n&apos;est nécessaire.
                             </p>
                         </div>
                     </div>

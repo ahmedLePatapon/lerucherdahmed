@@ -41,7 +41,7 @@ export function ChapterStorySection({
                         {/* Quote flottante */}
                         {quote && (
                             <div className="absolute -bottom-10 -right-10 bg-white p-6 rounded-lg shadow-lg max-w-xs hidden md:block">
-                                <p className="font-serif text-xl italic text-primary-dark">
+                                <p className="font-serif text-xl italic text-primary-ink">
                                     &quot;{quote.text}&quot;
                                 </p>
                                 {quote.author && (
@@ -77,5 +77,3 @@ export function ChapterStorySection({
         </section>
     )
 }
-
-export default ChapterStorySection

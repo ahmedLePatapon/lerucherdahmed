@@ -51,7 +51,7 @@ export default function RencontresPage() {
 
                                     {/* Contenu */}
                                     <div className="p-6">
-                                        <h3 className="font-serif font-bold text-xl text-text-main mb-2 group-hover:text-primary-dark transition-colors">
+                                        <h3 className="font-serif font-bold text-xl text-text-main mb-2 group-hover:text-primary-ink transition-colors">
                                             {rencontre.title} {rencontre.titleHighlight}
                                         </h3>
                                         <p className="text-text-muted text-sm leading-relaxed">
@@ -60,7 +60,7 @@ export default function RencontresPage() {
 
                                         {/* Lien de lecture */}
                                         <div className="mt-4 pt-4 border-t border-gray-100">
-                                            <span className="inline-flex items-center text-primary font-semibold text-sm group-hover:text-primary-dark transition-colors">
+                                            <span className="inline-flex items-center text-primary-ink font-semibold text-sm group-hover:text-primary-ink transition-colors">
                                                 Lire l&apos;histoire
                                                 <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

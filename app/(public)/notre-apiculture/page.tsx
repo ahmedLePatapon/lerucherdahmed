@@ -89,7 +89,7 @@ export default function Page() {
                                             &quot;{section.content}&quot;
                                         </p>
                                         {section.author && (
-                                            <cite className="text-primary font-bold text-sm">
+                                            <cite className="text-primary-ink font-bold text-sm">
                                                 — {section.author}
                                             </cite>
                                         )}
@@ -130,7 +130,7 @@ export default function Page() {
                                         <a
                                             key={r.slug}
                                             href={`/rencontre/${r.slug}`}
-                                            className="inline-flex items-center px-6 py-3 bg-primary/10 text-primary-dark font-semibold rounded-lg hover:bg-primary/20 transition-colors"
+                                            className="inline-flex items-center px-6 py-3 bg-primary/10 text-primary-ink font-semibold rounded-lg hover:bg-primary/20 transition-colors"
                                         >
                                             {r.title.replace(',', '')}
                                         </a>

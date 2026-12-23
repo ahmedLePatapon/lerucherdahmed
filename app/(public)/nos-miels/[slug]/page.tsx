@@ -2,7 +2,9 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/sections/PageHeader";
 import { getProductBySlug, products } from "@/lib/data/products";
-import { pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, productJsonLd } from "@/lib/structuredData";
+import { JsonLd } from "@/components/seo/JsonLd";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import ProductTabs from "@/components/product/ProductTabs";
@@ -36,29 +38,18 @@ export default async function ProductPage({ params }: Params) {
 
     if (!product) notFound();
 
-    const productJsonLd = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: product.name,
-        description: product.description,
-        image: `${SITE_URL}${product.image}`,
-        brand: { "@type": "Brand", name: SITE_NAME },
-        offers: {
-            "@type": "Offer",
-            price: product.price.toFixed(2),
-            priceCurrency: "EUR",
-            availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            url: `${SITE_URL}/nos-miels/${product.slug}`,
-        },
-    };
 
     const images = product.image ? [product.image] : [];
 
     return (
         <>
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }}
+            <JsonLd data={productJsonLd(product)} />
+            <JsonLd
+                data={breadcrumbJsonLd([
+                    { name: "Accueil", path: "/" },
+                    { name: "Nos miels", path: "/nos-miels" },
+                    { name: product.name, path: `/nos-miels/${product.slug}` },
+                ])}
             />
             <PageHeader badge="Produit" title={product.name} description={product.shortDescription} />
 

@@ -31,5 +31,3 @@ export function RuchersHero() {
         </section>
     );
 }
-
-export default RuchersHero;

@@ -1,17 +1,17 @@
 import { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
+interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
     variant?: "primary" | "accent" | "intense" | "new" | "outline";
 }
 
 function Badge({ className, variant = "primary", children, ...props }: BadgeProps) {
     const variants: Record<string, string> = {
-        primary: "bg-primary text-white",
+        primary: "bg-primary text-neutral-dark",
         accent: "bg-accent text-white",
         intense: "bg-[#5D4037] text-white border border-white/20",
         new: "bg-accent text-white",
-        outline: "bg-transparent border border-primary text-primary",
+        outline: "bg-transparent border border-primary text-primary-ink",
     };
 
     return (

@@ -1,6 +1,6 @@
 import { Leaf, Stethoscope, Scale, MapPinned } from "lucide-react"
 
-export interface FeatureItem {
+interface FeatureItem {
     icon: string
     title: string
     description: string
@@ -35,7 +35,7 @@ export function ApicultureFeaturesSection({
                 <div className="text-center max-w-3xl mx-auto mb-20">
                     {
                         badge && (
-                            <span className="text-primary text-sm font-bold uppercase tracking-wider">
+                            <span className="text-primary-ink text-sm font-bold uppercase tracking-wider">
                                 {badge}
                             </span>
                         )
@@ -79,5 +79,3 @@ export function ApicultureFeaturesSection({
         </section>
     )
 }
-
-export default ApicultureFeaturesSection

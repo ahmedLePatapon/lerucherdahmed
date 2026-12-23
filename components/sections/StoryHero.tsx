@@ -62,5 +62,3 @@ export function StoryHero({
         </div >
     )
 }
-
-export default StoryHero

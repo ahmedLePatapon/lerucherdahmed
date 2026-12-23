@@ -22,11 +22,11 @@ export function HeroSectionP({
                 {badge && (
                     <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 w-fit border border-primary/20">
                         <span className="flex h-2 w-2 rounded-full bg-primary"></span>
-                        <span className="text-xs font-bold text-primary uppercase tracking-wide">{badge}</span>
+                        <span className="text-xs font-bold text-primary-ink uppercase tracking-wide">{badge}</span>
                     </div>
                 )}
                 <h1 className="text-3xl md:text-5xl font-extrabold text-brand-main tracking-tight leading-tight">
-                    {title} <span className="text-primary">{highlight}</span>
+                    {title} <span className="text-primary-ink">{highlight}</span>
                 </h1>
                 <p className="text-gray-700 text-base md:text-lg font-normal leading-relaxed max-w-2xl mt-2">
                     {description}

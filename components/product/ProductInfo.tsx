@@ -16,7 +16,7 @@ export default function ProductInfo({ product }: Props) {
     return (
         <div>
             <div className="flex items-center justify-between mb-4">
-                <h1 className="text-2xl font-bold">{product.name}</h1>
+                <h2 className="text-2xl font-bold">{product.name}</h2>
                 {product.badge && (
                     <Badge variant={product.badge === "best-seller" ? "primary" : product.badge === "intense" ? "intense" : "accent"}>
                         {product.badge}
@@ -27,7 +27,7 @@ export default function ProductInfo({ product }: Props) {
             <p className="text-text-muted mb-4">{product.shortDescription}</p>
 
             <div className="flex items-center gap-3 mb-4">
-                <div className="flex items-center text-yellow-500">
+                <div className="flex items-center text-primary-ink">
                     <Star size={16} />
                     <span className="ml-1 font-medium">{product.rating.toFixed(1)}</span>
                 </div>
@@ -43,18 +43,32 @@ export default function ProductInfo({ product }: Props) {
 
             <div className="mb-4">
                 {product.inStock ? (
-                    <span className="text-sm text-green-600 font-medium">En stock</span>
+                    <span className="text-sm text-green-700 font-medium">En stock</span>
                 ) : (
                     <span className="text-sm text-red-600 font-medium">Rupture de stock</span>
                 )}
             </div>
 
-            <Link
-                href="/contact"
-                className="block w-full text-center bg-primary text-neutral-dark font-bold py-3 rounded-md text-lg hover:bg-primary-dark transition-colors"
-            >
-                Nous contacter pour commander
-            </Link>
+            {product.inStock ? (
+                <>
+                    <Link
+                        href={`/commander?produit=${product.slug}`}
+                        className="block w-full text-center bg-primary text-neutral-dark font-bold py-3 rounded-md text-lg hover:bg-primary-dark transition-colors"
+                    >
+                        Commander
+                    </Link>
+                    <p className="text-sm text-text-muted mt-2 text-center">
+                        Retrait sur nos marchés, paiement sur place.
+                    </p>
+                </>
+            ) : (
+                <Link
+                    href="/contact"
+                    className="block w-full text-center border-2 border-border-light text-text-main font-bold py-3 rounded-md text-lg hover:border-primary transition-colors"
+                >
+                    Être prévenu du retour en stock
+                </Link>
+            )}
         </div>
     );
 }

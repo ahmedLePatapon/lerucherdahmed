@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Leaf, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -48,19 +47,21 @@ export function HeroSection({
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-4">
-                        <Link href="/nos-miels">
-                            <Button size="lg" variant="primary" className="text-white">
-                                Commander notre Miel
-                                <span className="ml-2 inline-flex transition-transform group-hover:translate-x-1 text-white">
-                                    <ArrowRight size={20} />
-                                </span>
-                            </Button>
-                        </Link>
-                        <Link href="/contact">
-                            <Button size="lg" variant="outline" className="border-white/30 text-white hover:border-primary hover:text-primary backdrop-blur-sm">
-                                Nous Contacter
-                            </Button>
-                        </Link>
+                        <Button as="a" href="/commander" size="lg" variant="primary">
+                            Commander notre Miel
+                            <span className="ml-2 inline-flex transition-transform group-hover:translate-x-1">
+                                <ArrowRight size={20} aria-hidden="true" />
+                            </span>
+                        </Button>
+                        <Button
+                            as="a"
+                            href="/contact"
+                            size="lg"
+                            variant="outline"
+                            className="border-white/30 text-white hover:border-primary hover:text-primary backdrop-blur-sm"
+                        >
+                            Nous Contacter
+                        </Button>
                     </div>
 
                     <div className="flex flex-wrap gap-6 mt-4">

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { DEFAULT_SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -66,6 +67,7 @@ export default function RootLayout({
     <html lang="fr">
       <body className={`${plusJakartaSans.variable} font-sans`}>
         {children}
+        <Analytics />
       </body>
     </html>
   );

@@ -30,22 +30,37 @@ import type { AccordionItem } from "@/components/ui/Accordion";
 const itemsAccordion: AccordionItem[] = [
     {
         icon: "person",
-        title: "Informations d'identification",
+        title: "Informations de commande",
         content:
-            "Lorsque vous passez commande ou créez un compte, nous collectons : Nom, Prénom, Adresse e-mail, Numéro de téléphone. Ces données sont nécessaires pour la gestion de votre compte client.",
+            "Lorsque vous commandez, nous collectons vos nom et prénom, votre adresse e-mail, votre numéro de téléphone et, le cas échéant, votre message. Ils servent à préparer votre commande, à vous la confirmer et à vous joindre en cas d'imprévu. Tant que vous n'avez pas confirmé votre commande, ces informations ne sont enregistrées nulle part : elles figurent seulement, chiffrées, dans le lien de confirmation envoyé à votre adresse, valable 24 heures. Le récapitulatif nous est transmis par e-mail via notre prestataire d'envoi (Resend), qui ne l'utilise pas à d'autres fins. Ces données sont conservées le temps du suivi de la commande, puis pendant la durée imposée par nos obligations comptables.",
         open: true,
     },
     {
-        icon: "local_shipping",
-        title: "Données de livraison",
+        icon: "store",
+        title: "Retrait de la commande",
         content:
-            "Adresse postale complète, digicode, étage et instructions de livraison. Ces données sont partagées avec nos partenaires logistiques uniquement pour assurer la bonne réception de vos miels.",
+            "Nous enregistrons le marché, la date et le créneau de retrait que vous choisissez. Aucune adresse de livraison n'est demandée : nos miels ne sont pas expédiés.",
     },
     {
         icon: "credit_card",
-        title: "Données de paiement",
+        title: "Paiement",
         content:
-            "Nous ne stockons aucune donnée bancaire complète. Les transactions sont traitées de manière sécurisée par nos prestataires de paiement (Stripe ou PayPal) qui sont certifiés PCI-DSS.",
+            "Aucun paiement n'a lieu sur le site : vous réglez au retrait. Le site ne collecte donc aucune donnée bancaire.",
+    },
+    {
+        icon: "server",
+        title: "Protection contre les abus",
+        content:
+            "Pour empêcher les robots d'utiliser le formulaire de commande, votre adresse IP et votre adresse e-mail sont gardées en mémoire au plus 24 heures afin de limiter le nombre de commandes envoyées. Elles ne sont ni enregistrées ailleurs ni utilisées à d'autres fins."
+            + (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+                ? " Le formulaire est également protégé par Cloudflare Turnstile, une vérification anti-robot sans cookie publicitaire, qui traite des informations techniques sur votre navigateur."
+                : ""),
+    },
+    {
+        icon: "chart",
+        title: "Mesure d'audience",
+        content:
+            "Nous mesurons la fréquentation du site avec Vercel Web Analytics, sans cookie. Seules des statistiques agrégées sont conservées (pages vues, pays, type d'appareil et de navigateur, site de provenance) : elles ne permettent pas de vous identifier ni de vous suivre d'un site à l'autre.",
     },
 ];
 
@@ -63,10 +78,10 @@ export default function PolitiqueConfidentialitePage() {
                             title="Politique de"
                             highlight="Confidentialité"
                             description="Chez Le Rucher d'Ahmed, la transparence est notre priorité. Découvrez comment nous protégeons vos données personnelles lorsque vous dégustez nos miels."
-                            date="24 Octobre 2023"
+                            date="23 décembre 2026"
                         />
                         {/* Intro */}
-                        <div className="prose max-w-none">
+                        <div>
                             <p className="text-lg leading-relaxed text-gray-800">
                                 Cette politique de confidentialité décrit les pratiques de <strong className="text-brand-main">Le Rucher d&apos;Ahmed SARL</strong> concernant la collecte, l&apos;utilisation et la divulgation de vos informations que nous recueillons lorsque vous utilisez notre site web. En accédant au service, vous consentez à la collecte et à l&apos;utilisation de vos informations conformément à cette politique de confidentialité.
                             </p>

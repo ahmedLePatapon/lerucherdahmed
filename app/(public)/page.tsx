@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
+import { localBusinessJsonLd, websiteJsonLd } from "@/lib/structuredData";
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   HeroSection,
   FeaturesSection,
@@ -19,6 +21,8 @@ export const metadata: Metadata = pageMetadata({
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={localBusinessJsonLd()} />
+      <JsonLd data={websiteJsonLd()} />
       <HeroSection
         // badge="Nouvelle récolte disponible"
         title="L'Or de la Nature, "

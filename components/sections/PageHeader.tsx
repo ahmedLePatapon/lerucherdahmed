@@ -16,7 +16,7 @@ export function PageHeader({
             <div className="max-w-7xl mx-auto px-4 lg:px-8">
                 <div className={centered ? "text-center" : ""}>
                     {badge && (
-                        <span className="text-primary text-sm font-bold uppercase tracking-wider">
+                        <span className="text-primary-ink text-sm font-bold uppercase tracking-wider">
                             {badge}
                         </span>
                     )}

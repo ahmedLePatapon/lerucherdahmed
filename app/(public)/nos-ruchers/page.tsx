@@ -23,7 +23,7 @@ export default function RuchersPage() {
             <CTASection
                 title="Du terroir à votre tartine"
                 description="Chaque pot raconte l'histoire de sa fleur et de son village. Goûtez la différence d'un miel artisanal, local et authentique."
-                primaryCTA={{ label: "Commander nos miels", href: "/nos-miels" }}
+                primaryCTA={{ label: "Commander nos miels", href: "/commander" }}
             />
         </>
     );

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { LegalArticle, LegalPageLayout } from "@/components/sections/LegalPageLayout";
 import { salesTerms, sellerInfo } from "@/lib/data/sales";
+import { ORDER_SUBMIT_LABEL } from "@/lib/orders";
 
 export const metadata: Metadata = pageMetadata({
     title: "Conditions générales de vente",
     description:
-        "Conditions générales de vente du Rucher d'Ahmed : commande, prix, paiement, livraison, droit de rétractation et garanties.",
+        "Conditions générales de vente du Rucher d'Ahmed : commande en ligne, retrait sur nos marchés, paiement, droit de rétractation et garanties.",
     path: "/cgv",
 });
 
@@ -18,7 +19,7 @@ const toc = [
     { href: "#prix", label: "4. Prix" },
     { href: "#commande", label: "5. Commande" },
     { href: "#paiement", label: "6. Paiement" },
-    { href: "#livraison", label: "7. Livraison" },
+    { href: "#retrait", label: "7. Retrait" },
     { href: "#retractation", label: "8. Rétractation" },
     { href: "#garanties", label: "9. Garanties" },
     { href: "#donnees", label: "10. Données personnelles" },
@@ -26,7 +27,7 @@ const toc = [
 ];
 
 export default function CgvPage() {
-    const { shipping, mediator } = salesTerms;
+    const { mediator } = salesTerms;
 
     return (
         <LegalPageLayout
@@ -42,9 +43,10 @@ export default function CgvPage() {
                     (l&apos;«&nbsp;acheteur&nbsp;»).
                 </p>
                 <p>
-                    Le site <strong>lerucherdahmed.fr</strong> présente les produits mais ne permet pas de commander en
-                    ligne : les commandes sont passées par téléphone ou par e-mail. Toute commande implique
-                    l&apos;acceptation des présentes CGV, communiquées à l&apos;acheteur avant la validation de sa commande.
+                    Les commandes sont passées sur le site <strong>lerucherdahmed.fr</strong> et retirées par
+                    l&apos;acheteur sur l&apos;un des marchés proposés ; aucune livraison n&apos;est effectuée. Toute commande
+                    implique l&apos;acceptation des présentes CGV, que l&apos;acheteur accepte expressément avant de valider
+                    sa commande.
                 </p>
             </LegalArticle>
 
@@ -83,77 +85,73 @@ export default function CgvPage() {
                     Les prix sont indiqués en euros, toutes taxes comprises. {sellerInfo.vatMention}.
                 </p>
                 <p>
-                    Les frais de livraison s&apos;ajoutent au prix des produits ; ils sont indiqués à l&apos;acheteur avant
-                    la validation de sa commande (voir la page{" "}
-                    <Link href="/livraison" className="underline decoration-primary">Livraison &amp; retours</Link>).
-                    Le prix applicable est celui en vigueur au jour de la commande.
+                    Le retrait est gratuit : aucun frais ne s&apos;ajoute au prix des produits. Le prix applicable est
+                    celui affiché au moment de la commande.
                 </p>
             </LegalArticle>
 
             <LegalArticle id="commande" title="5. Commande">
                 <p>
-                    L&apos;acheteur passe commande par téléphone au <strong>{sellerInfo.phone}</strong> ou par e-mail à{" "}
-                    <strong>{sellerInfo.email}</strong>, en précisant les produits, les quantités et l&apos;adresse de
-                    livraison.
+                    L&apos;acheteur passe commande sur la page{" "}
+                    <Link href="/commander" className="underline decoration-primary">Commander</Link> : il choisit les
+                    produits et leurs quantités, le point de retrait, la date et le créneau, puis indique ses
+                    coordonnées et accepte les présentes CGV. Il reçoit alors, à l&apos;adresse indiquée, un e-mail
+                    contenant un lien de confirmation valable 24 heures. Ce lien ouvre le récapitulatif de sa commande
+                    et son prix total ; en cas d&apos;erreur, il peut refaire sa commande.
                 </p>
                 <p>
-                    {sellerInfo.name} adresse ensuite un récapitulatif écrit (produits, prix, frais de livraison,
-                    délai, modalités de paiement) accompagné des présentes CGV. Le contrat est conclu lorsque
-                    l&apos;acheteur confirme ce récapitulatif. Une confirmation de la commande est envoyée sur support
-                    durable (e-mail).
+                    Le contrat est conclu lorsque l&apos;acheteur clique, sur cette page de confirmation, sur le bouton
+                    «&nbsp;{ORDER_SUBMIT_LABEL}&nbsp;». Une commande non confirmée n&apos;est pas transmise au vendeur.
+                    {" "}{sellerInfo.name} adresse ensuite à l&apos;acheteur une confirmation de la commande par e-mail. Une commande peut aussi être passée par téléphone au{" "}
+                    <strong>{sellerInfo.phone}</strong> ou par e-mail à <strong>{sellerInfo.email}</strong> ; elle est
+                    alors confirmée par écrit.
                 </p>
             </LegalArticle>
 
             <LegalArticle id="paiement" title="6. Paiement">
-                <p>Le prix est payable à la commande, selon l&apos;un des moyens suivants :</p>
+                <p>Aucun paiement n&apos;est demandé en ligne. Le prix est payable au retrait, selon l&apos;un des moyens suivants :</p>
                 <ul>
                     {salesTerms.paymentMethods.map((method) => (
                         <li key={method}>{method}</li>
                     ))}
                 </ul>
-                <p>La commande est préparée à réception du paiement.</p>
             </LegalArticle>
 
-            <LegalArticle id="livraison" title="7. Livraison">
-                <ul>
-                    <li><strong>Zones desservies :</strong> {shipping.zones}</li>
-                    <li><strong>Délais :</strong> {shipping.delay}</li>
-                    <li><strong>Frais :</strong> {shipping.fees}</li>
-                    {shipping.pickup && <li><strong>Retrait :</strong> {shipping.pickup}</li>}
-                </ul>
+            <LegalArticle id="retrait" title="7. Retrait des produits">
                 <p>
-                    À défaut de délai convenu, la livraison intervient au plus tard 30 jours après la conclusion du
-                    contrat (article L216-1 du Code de la consommation). Les risques de perte ou d&apos;endommagement
-                    sont transférés à l&apos;acheteur lorsqu&apos;il prend physiquement possession des produits
-                    (article L216-4).
+                    Les produits sont remis à l&apos;acheteur sur le marché, à la date et au créneau qu&apos;il a choisis
+                    lors de sa commande (voir la page{" "}
+                    <Link href="/retrait" className="underline decoration-primary">Retrait des commandes</Link>). Le
+                    retrait est gratuit.
                 </p>
+                <p>{salesTerms.unclaimedOrder}</p>
                 <p>
-                    En cas de colis endommagé ou de pot cassé, l&apos;acheteur est invité à le signaler dès que possible
-                    avec une photo, afin qu&apos;une solution (renvoi ou remboursement) lui soit proposée.
+                    Les risques de perte ou d&apos;endommagement sont transférés à l&apos;acheteur lorsqu&apos;il prend
+                    physiquement possession des produits (article L216-4 du Code de la consommation). Il est invité à
+                    vérifier sa commande au moment du retrait.
                 </p>
             </LegalArticle>
 
             <LegalArticle id="retractation" title="8. Droit de rétractation">
                 <p>
                     Conformément à l&apos;article L221-18 du Code de la consommation, l&apos;acheteur dispose d&apos;un délai de
-                    <strong> 14 jours</strong> à compter de la réception des produits pour se rétracter, sans avoir à se
+                    <strong> 14 jours</strong> à compter du retrait des produits pour se rétracter, sans avoir à se
                     justifier.
                 </p>
                 <p>
                     Il notifie sa décision par une déclaration dénuée d&apos;ambiguïté (e-mail à{" "}
-                    <strong>{sellerInfo.email}</strong> ou courrier), ou au moyen du formulaire ci-dessous. Il renvoie
-                    ensuite les produits dans les 14 jours suivant cette notification. Les frais de retour sont à sa
-                    charge.
+                    <strong>{sellerInfo.email}</strong> ou courrier), ou au moyen du formulaire ci-dessous. Il rapporte
+                    ensuite les produits sur l&apos;un des marchés, ou les renvoie à ses frais, dans les 14 jours suivant
+                    cette notification.
                 </p>
                 <p>
-                    {sellerInfo.name} rembourse la totalité des sommes versées, y compris les frais de livraison
-                    initiaux (sur la base du mode de livraison standard), au plus tard 14 jours après avoir été
+                    {sellerInfo.name} rembourse la totalité des sommes versées au plus tard 14 jours après avoir été
                     informé de la rétractation. Le remboursement peut être différé jusqu&apos;à la récupération des
                     produits ou la preuve de leur expédition (article L221-24).
                 </p>
                 <p>
                     <strong>Exception :</strong> le droit de rétractation ne peut pas être exercé pour les pots
-                    ouverts ou dont l&apos;opercule a été retiré après la livraison, qui ne peuvent être renvoyés pour des
+                    ouverts ou dont l&apos;opercule a été retiré après le retrait, qui ne peuvent être renvoyés pour des
                     raisons d&apos;hygiène et de protection de la santé (article L221-28, 5°).
                 </p>
                 <div className="rounded-xl border border-gray-200 bg-white p-5 text-sm">
@@ -164,7 +162,7 @@ export default function CgvPage() {
                     <p className="mt-2">
                         Je vous notifie par la présente ma rétractation du contrat portant sur la vente du bien
                         ci-dessous : …<br />
-                        Commandé le … / reçu le …<br />
+                        Commandé le … / retiré le …<br />
                         Nom du consommateur : …<br />
                         Adresse du consommateur : …<br />
                         Date et signature (en cas de notification sur papier) : …
@@ -179,7 +177,7 @@ export default function CgvPage() {
                     civil).
                 </p>
                 <p>
-                    Au titre de la garantie de conformité, l&apos;acheteur dispose de deux ans à compter de la livraison
+                    Au titre de la garantie de conformité, l&apos;acheteur dispose de deux ans à compter du retrait des produits
                     pour agir et peut obtenir le remplacement du produit ou, à défaut, son remboursement. Au titre de
                     la garantie des vices cachés, il peut agir dans les deux ans suivant la découverte du vice.
                 </p>
@@ -187,8 +185,8 @@ export default function CgvPage() {
 
             <LegalArticle id="donnees" title="10. Données personnelles">
                 <p>
-                    Les informations communiquées lors d&apos;une commande servent uniquement à son traitement et à sa
-                    livraison. Leur utilisation et vos droits sont décrits dans la{" "}
+                    Les informations communiquées lors d&apos;une commande servent uniquement à son traitement et à son
+                    retrait. Leur utilisation et vos droits sont décrits dans la{" "}
                     <Link href="/politique-de-confidentialite" className="underline decoration-primary">
                         politique de confidentialité
                     </Link>.

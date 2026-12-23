@@ -101,5 +101,3 @@ export function ProcessTimelineSection({
         </section>
     )
 }
-
-export default ProcessTimelineSection

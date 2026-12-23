@@ -19,7 +19,7 @@ export function TerroirDetails() {
                                 <p className="mb-8 text-lg leading-relaxed text-neutral-dark/80">{t.description}</p>
 
                                 <div className="mb-6">
-                                    <h4 className="mb-4 text-sm font-bold uppercase tracking-wide text-neutral-dark/60">Dominantes florales</h4>
+                                    <h4 className="mb-4 text-sm font-bold uppercase tracking-wide text-text-muted">Dominantes florales</h4>
                                     <div className="flex flex-wrap gap-3">
                                         {t.flora.map((f) => (
                                             <div key={f} className="group flex cursor-default items-center gap-2 rounded-xl bg-background-light border px-4 py-2 transition-colors hover:border-primary hover:bg-primary/10">
@@ -55,5 +55,3 @@ export function TerroirDetails() {
         </div>
     );
 }
-
-export default TerroirDetails;

@@ -15,7 +15,7 @@ const cardData: Record<InfoCardProps["type"], {
     order: {
         icon: <ShoppingBag size={28} />,
         title: "Traitement des commandes",
-        description: "Gestion des commandes, des paiements, des livraisons et des factures. Base légale : Exécution du contrat.",
+        description: "Préparation des commandes, confirmation par e-mail et organisation de leur retrait. Base légale : exécution du contrat.",
     },
     support: {
         icon: <Headset size={28} />,
@@ -30,7 +30,7 @@ const cardData: Record<InfoCardProps["type"], {
     analytics: {
         icon: <BarChart2 size={28} />,
         title: "Amélioration du site",
-        description: "Analyses statistiques pour comprendre l'utilisation du site et améliorer l'expérience utilisateur.",
+        description: "Statistiques de fréquentation anonymes et sans cookie, pour comprendre l'utilisation du site et l'améliorer. Base légale : intérêt légitime.",
     },
 };
 

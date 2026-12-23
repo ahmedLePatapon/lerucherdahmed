@@ -40,8 +40,8 @@ export const pickupPoints: PickupPoint[] = [
     },
     {
         id: "marche-2",
-        name: `Marché SainteSévère`,
-        address: 'Rue de la Mairie, 16330 SainteSévère',
+        name: `Marché Sainte-Sévère`,
+        address: 'Rue de la Mairie, 16200 Sainte-Sévère',
         weekday: 0,
         opens: "08:30",
         closes: "12:30",

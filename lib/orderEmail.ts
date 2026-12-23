@@ -182,22 +182,15 @@ export interface OrderMailConfig {
     from: string;
     sellerAddress: string;
     dryRun: boolean;
-    /** Clé qui chiffre les liens de confirmation ; absente, aucune commande ne peut être passée. */
-    linkSecret?: string;
 }
-
-/** Clé de développement : seulement en « dry run », quand aucun e-mail ne part. */
-const DEV_LINK_SECRET = "dev-only-order-link-secret";
 
 /** Configuration lue dans les variables d'environnement (voir .env.example). */
 export function orderMailConfig(env: Record<string, string | undefined> = process.env): OrderMailConfig {
-    const dryRun = env.ORDER_EMAIL_DRY_RUN === "1" || (!env.RESEND_API_KEY && env.NODE_ENV !== "production");
     return {
         apiKey: env.RESEND_API_KEY || undefined,
         from: env.ORDER_EMAIL_FROM || `${SITE_NAME} <commandes@lerucherdahmed.fr>`,
         sellerAddress: env.ORDER_EMAIL_TO || contactInfo.email,
-        dryRun,
-        linkSecret: env.ORDER_LINK_SECRET || (dryRun ? DEV_LINK_SECRET : undefined),
+        dryRun: env.ORDER_EMAIL_DRY_RUN === "1" || (!env.RESEND_API_KEY && env.NODE_ENV !== "production"),
     };
 }
 

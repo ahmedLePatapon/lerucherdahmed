@@ -6,7 +6,8 @@ export default defineConfig({
         alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
     },
     test: {
-        include: ["tests/unit/**/*.test.ts"],
+        // Les tests de la base (tests/db) se lancent à part : npm run test:db.
+        include: process.env.VITEST_DB ? ["tests/db/**/*.test.ts"] : ["tests/unit/**/*.test.ts"],
         environment: "node",
     },
 });

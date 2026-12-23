@@ -10,10 +10,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "sh scripts/test-db.sh",
+    "db:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta",
+    "db:stop": "supabase stop",
     "test:e2e": "playwright test",
     "deadcode": "knip"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",
@@ -32,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "knip": "^6.57.0",
+    "supabase": "^3.8.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.2"

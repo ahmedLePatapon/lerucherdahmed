@@ -59,7 +59,8 @@ export interface Order {
     reference: string;
     lines: OrderLine[];
     total: number;
-    pickup: { point: PickupPoint; date: string; slot: string };
+    /** Le marché est copié avec la commande : seuls son identifiant, son nom et son adresse comptent. */
+    pickup: { point: Pick<PickupPoint, "id" | "name" | "address">; date: string; slot: string };
     customer: { name: string; email: string; phone: string; note: string };
 }
 
@@ -191,6 +192,26 @@ export function validateOrder(
             customer: { name, email, phone, note },
         },
     };
+}
+
+/**
+ * Vrai si la commande peut encore être confirmée : la date de retrait respecte
+ * toujours le délai minimum, le marché existe encore et chaque miel est en stock.
+ */
+export function isStillAvailable(
+    order: Pick<Order, "lines" | "pickup">,
+    {
+        now = new Date(),
+        products = catalog,
+        points = pickupPoints,
+        settings = pickupSettings,
+    }: ValidationContext = {}
+): boolean {
+    const point = points.find((candidate) => candidate.id === order.pickup.point.id);
+    if (!point || !upcomingPickupDates(point, now, settings).includes(order.pickup.date)) return false;
+    if (!pickupSlots(point).includes(order.pickup.slot)) return false;
+    const available = new Set(orderableProducts(products).map((product) => product.slug));
+    return order.lines.every((line) => available.has(line.slug));
 }
 
 /** Référence lisible : « RA-261223-7K4Q ». */

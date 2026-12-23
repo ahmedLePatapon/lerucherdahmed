@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 /**
  * Protections du formulaire de commande contre les robots et les abus.
  *
@@ -29,52 +31,28 @@ export function containsLink(text: string): boolean {
     );
 }
 
-/**
- * Limiteur à fenêtre glissante, en mémoire.
- *
- * Sur Vercel, chaque instance du serveur a sa propre mémoire : la limite n'est
- * donc pas absolue, mais elle suffit à freiner un robot qui insiste.
- */
-export class RateLimiter {
-    private hits = new Map<string, number[]>();
+/** Limites de demandes de commande, comptées dans la base des commandes. */
+export const REQUEST_LIMITS = {
+    /** Demandes par adresse IP sur une heure. */
+    perIp: 5,
+    ipWindowMs: 60 * 60 * 1000,
+    /** Demandes par adresse e-mail sur 24 heures (limite les e-mails envoyés à une même personne). */
+    perEmail: 3,
+    emailWindowMs: 24 * 60 * 60 * 1000,
+} as const;
 
-    constructor(
-        private readonly limit: number,
-        private readonly windowMs: number
-    ) {}
-
-    private recent(key: string, now: number): number[] {
-        const recent = (this.hits.get(key) ?? []).filter((time) => now - time < this.windowMs);
-        if (recent.length > 0) this.hits.set(key, recent);
-        else this.hits.delete(key);
-        return recent;
-    }
-
-    /** Vrai si la clé a atteint sa limite. */
-    isLimited(key: string, now: number = Date.now()): boolean {
-        return this.recent(key, now).length >= this.limit;
-    }
-
-    /** Enregistre un passage. */
-    record(key: string, now: number = Date.now()): void {
-        this.hits.set(key, [...this.recent(key, now), now]);
-        if (this.hits.size > 10_000) this.hits.delete(this.hits.keys().next().value as string);
-    }
+/** Vrai si l'une des limites est atteinte. */
+export function overRequestLimit(recent: { byIp: number; byEmail: number }): boolean {
+    return recent.byIp >= REQUEST_LIMITS.perIp || recent.byEmail >= REQUEST_LIMITS.perEmail;
 }
 
-const HOUR = 3_600_000;
-
 /**
- * Commandes déjà confirmées : un second clic sur le lien n'envoie pas la commande
- * une deuxième fois (dans la mémoire de l'instance, comme les limites).
+ * Adresse IP brouillée : on peut compter les demandes d'une même adresse sans
+ * pouvoir retrouver l'adresse elle-même.
  */
-export const confirmedOrders = new RateLimiter(1, 48 * HOUR);
-
-/** 5 commandes par heure et par adresse IP. */
-export const ordersPerIp = new RateLimiter(5, HOUR);
-
-/** 3 commandes par jour et par adresse e-mail (limite les e-mails envoyés à une même personne). */
-export const ordersPerEmail = new RateLimiter(3, 24 * HOUR);
+export function hashIp(ip: string, secret: string): string {
+    return createHmac("sha256", secret).update(ip).digest("hex");
+}
 
 /** Adresse IP du visiteur, d'après les en-têtes posés par l'hébergeur. */
 export function clientIp(headers: { get(name: string): string | null }): string {

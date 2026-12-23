@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RateLimiter, clientIp, containsLink, submittedTooFast, verifyTurnstile } from "@/lib/antiSpam";
+import { clientIp, hashIp, overRequestLimit, containsLink, submittedTooFast, verifyTurnstile } from "@/lib/antiSpam";
 
 describe("submittedTooFast", () => {
     const now = 1_000_000;
@@ -28,15 +28,18 @@ describe("containsLink", () => {
     );
 });
 
-describe("RateLimiter", () => {
-    it("bloque au-delà de la limite puis libère après la fenêtre", () => {
-        const limiter = new RateLimiter(2, 60_000);
-        limiter.record("ip", 0);
-        expect(limiter.isLimited("ip", 1_000)).toBe(false);
-        limiter.record("ip", 1_000);
-        expect(limiter.isLimited("ip", 2_000)).toBe(true);
-        expect(limiter.isLimited("autre-ip", 2_000)).toBe(false);
-        expect(limiter.isLimited("ip", 60_500)).toBe(false);
+describe("limites de demandes", () => {
+    it("bloque à partir de 5 demandes par IP ou 3 par e-mail", () => {
+        expect(overRequestLimit({ byIp: 4, byEmail: 2 })).toBe(false);
+        expect(overRequestLimit({ byIp: 5, byEmail: 0 })).toBe(true);
+        expect(overRequestLimit({ byIp: 0, byEmail: 3 })).toBe(true);
+    });
+
+    it("brouille l'adresse IP de façon stable, sans la laisser lisible", () => {
+        const hash = hashIp("203.0.113.5", "secret");
+        expect(hash).toBe(hashIp("203.0.113.5", "secret"));
+        expect(hash).not.toContain("203.0.113.5");
+        expect(hashIp("203.0.113.5", "autre-secret")).not.toBe(hash);
     });
 });
 

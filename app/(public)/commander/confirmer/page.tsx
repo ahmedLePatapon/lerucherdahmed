@@ -4,9 +4,10 @@ import { PageHeader } from "@/components/sections/PageHeader";
 import { ConfirmOrder } from "@/components/order/ConfirmOrder";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
-import { orderMailConfig } from "@/lib/orderEmail";
-import { formatPrice } from "@/lib/orders";
-import { openPendingOrder, type PendingOrderResult } from "@/lib/orderToken";
+import { formatPrice, isStillAvailable } from "@/lib/orders";
+import { getOrderStore } from "@/lib/orderStore";
+import { hashConfirmationToken } from "@/lib/orderStore/token";
+import { tokenState, type StoredOrder } from "@/lib/orderStore/types";
 
 export const metadata: Metadata = {
     title: "Confirmer votre commande",
@@ -20,7 +21,29 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ t?: string | string[] }> };
 
-const PROBLEMS: Record<Exclude<PendingOrderResult, { ok: true }>["reason"], string> = {
+type Problem = "invalid" | "expired" | "unavailable";
+type PageState = { ok: true; order: StoredOrder; alreadyConfirmed: boolean } | { ok: false; reason: Problem };
+
+async function loadOrder(token: string): Promise<PageState> {
+    const store = getOrderStore();
+    if (!store || !token) return { ok: false, reason: "invalid" };
+    const now = new Date();
+    try {
+        const order = await store.findByToken(hashConfirmationToken(token));
+        const state = tokenState(order, now);
+        if (!order || state === "invalid" || state === "expired") {
+            return { ok: false, reason: state === "expired" ? "expired" : "invalid" };
+        }
+        if (state === "already") return { ok: true, order, alreadyConfirmed: true };
+        if (!isStillAvailable(order, { now })) return { ok: false, reason: "unavailable" };
+        return { ok: true, order, alreadyConfirmed: false };
+    } catch (error) {
+        console.error("[commande] lecture du lien de confirmation impossible", error);
+        return { ok: false, reason: "invalid" };
+    }
+}
+
+const PROBLEMS: Record<Problem, string> = {
     invalid: "Ce lien de confirmation est incomplet ou n'est pas valable. Copiez-le en entier depuis l'e-mail, ou refaites votre commande.",
     expired: "Ce lien de confirmation a expiré : il n'est valable que 24 heures. Refaites votre commande, cela ne prend qu'une minute.",
     unavailable:
@@ -29,9 +52,8 @@ const PROBLEMS: Record<Exclude<PendingOrderResult, { ok: true }>["reason"], stri
 
 export default async function ConfirmerPage({ searchParams }: Props) {
     const { t } = await searchParams;
-    const secret = orderMailConfig().linkSecret;
     const token = typeof t === "string" ? t : "";
-    const pending: PendingOrderResult = secret ? openPendingOrder(token, secret) : { ok: false, reason: "invalid" };
+    const pending = await loadOrder(token);
 
     return (
         <>
@@ -51,7 +73,12 @@ export default async function ConfirmerPage({ searchParams }: Props) {
                             </Link>
                         </div>
                     ) : (
-                        <ConfirmOrder token={token} email={pending.order.customer.email}>
+                        <ConfirmOrder
+                            token={token}
+                            email={pending.order.customer.email}
+                            reference={pending.order.reference}
+                            alreadyConfirmed={pending.alreadyConfirmed}
+                        >
                             <div className="bg-white rounded-2xl border border-border-light p-8">
                                 <h2 className="text-2xl font-bold text-text-main mb-4">
                                     Commande {pending.order.reference}

@@ -13,10 +13,6 @@ const order: Order = {
             id: "marche",
             name: "Marché du samedi",
             address: "Place du marché",
-            weekday: 6,
-            opens: "08:00",
-            closes: "12:00",
-            slotMinutes: 30,
         },
         date: "2026-12-26",
         slot: "09:00-09:30",
@@ -97,12 +93,6 @@ describe("orderMailConfig", () => {
     it("envoie en production quand la clé est présente", () => {
         const config = orderMailConfig({ NODE_ENV: "production", RESEND_API_KEY: "re_123", ORDER_EMAIL_TO: "a@b.fr" });
         expect(config).toMatchObject({ dryRun: false, apiKey: "re_123", sellerAddress: "a@b.fr" });
-    });
-
-    it("exige une clé pour les liens de confirmation, sauf en dry run", () => {
-        expect(orderMailConfig({ NODE_ENV: "production", RESEND_API_KEY: "re_123" }).linkSecret).toBeUndefined();
-        expect(orderMailConfig({ NODE_ENV: "production", ORDER_LINK_SECRET: "s3cret" }).linkSecret).toBe("s3cret");
-        expect(orderMailConfig({ NODE_ENV: "development" }).linkSecret).toBeTruthy();
     });
 
     it("ne passe jamais silencieusement en dry run en production", () => {

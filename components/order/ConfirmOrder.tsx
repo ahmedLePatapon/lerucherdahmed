@@ -10,21 +10,28 @@ import { ORDER_SUBMIT_LABEL } from "@/lib/orders";
 interface ConfirmOrderProps {
     token: string;
     email: string;
+    reference: string;
+    /** La commande a déjà été confirmée (lien rouvert depuis l'e-mail). */
+    alreadyConfirmed: boolean;
     /** Récapitulatif de la commande, affiché jusqu'à la confirmation. */
     children: ReactNode;
 }
 
 const initialState: ConfirmState = { status: "idle" };
 
-export function ConfirmOrder({ token, email, children }: ConfirmOrderProps) {
-    const [state, formAction, isPending] = useActionState(confirmOrder, initialState);
+export function ConfirmOrder({ token, email, reference, alreadyConfirmed, children }: ConfirmOrderProps) {
+    const [actionState, formAction, isPending] = useActionState(confirmOrder, initialState);
+    const state: ConfirmState = alreadyConfirmed
+        ? { status: "confirmed", reference, alreadyConfirmed: true }
+        : actionState;
 
     const doneRef = useRef<HTMLDivElement>(null);
+    // Après le clic, le message remplace le récapitulatif : on le ramène à l'écran.
     useEffect(() => {
-        if (state.status !== "confirmed") return;
+        if (actionState.status !== "confirmed") return;
         doneRef.current?.scrollIntoView({ block: "start" });
         doneRef.current?.focus();
-    }, [state.status]);
+    }, [actionState.status]);
 
     if (state.status === "confirmed") {
         return (

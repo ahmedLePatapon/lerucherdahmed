@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@/lib/data/products";
 import type { PickupPoint } from "@/lib/data/pickup";
-import { createOrderReference, orderableProducts, validateOrder, type ValidationContext } from "@/lib/orders";
+import {
+    createOrderReference,
+    isStillAvailable,
+    orderableProducts,
+    validateOrder,
+    type ValidationContext,
+} from "@/lib/orders";
 
 const product = (overrides: Partial<Product>): Product => ({
     id: "1",
@@ -151,5 +157,26 @@ describe("createOrderReference", () => {
         const reference = createOrderReference(new Date("2026-12-23T09:00:00Z"), () => 0);
         expect(reference).toBe("RA-261223-AAAA");
         expect(createOrderReference()).toMatch(/^RA-\d{6}-[A-Z2-9]{4}$/);
+    });
+});
+
+describe("isStillAvailable", () => {
+    const result = validateOrder(form(), context);
+    if (!result.ok) throw new Error("commande d'exemple invalide");
+    const order = result.order;
+
+    it("accepte une commande dont le retrait et les miels sont toujours possibles", () => {
+        expect(isStillAvailable(order, context)).toBe(true);
+    });
+
+    it("refuse quand le délai avant le marché n'est plus respecté", () => {
+        // Vendredi 25 à 10 h, heure de Paris : moins de 24 h avant le marché du samedi.
+        expect(isStillAvailable(order, { ...context, now: new Date("2026-12-25T09:00:00Z") })).toBe(false);
+    });
+
+    it("refuse quand un miel est épuisé ou le marché retiré", () => {
+        const soldOut = products.map((p) => (p.slug === "acacia" ? { ...p, inStock: false } : p));
+        expect(isStillAvailable(order, { ...context, products: soldOut })).toBe(false);
+        expect(isStillAvailable(order, { ...context, points: [] })).toBe(false);
     });
 });

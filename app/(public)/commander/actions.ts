@@ -5,14 +5,13 @@ import {
     STARTED_AT_FIELD,
     TURNSTILE_FIELD,
     clientIp,
-    confirmedOrders,
-    ordersPerEmail,
-    ordersPerIp,
+    hashIp,
+    overRequestLimit,
     submittedTooFast,
     verifyTurnstile,
 } from "@/lib/antiSpam";
 import { contactInfo } from "@/lib/data/contact";
-import { createOrderReference, validateOrder, type OrderErrors } from "@/lib/orders";
+import { createOrderReference, isStillAvailable, validateOrder, type OrderErrors } from "@/lib/orders";
 import {
     customerOrderEmail,
     orderMailConfig,
@@ -20,7 +19,9 @@ import {
     sendEmail,
     verificationEmail,
 } from "@/lib/orderEmail";
-import { CONFIRMATION_PATH, createOrderToken, openPendingOrder } from "@/lib/orderToken";
+import { getOrderStore, ipHashSecret } from "@/lib/orderStore";
+import { CONFIRMATION_PATH, CONFIRMATION_TTL_MS, createConfirmationToken, hashConfirmationToken } from "@/lib/orderStore/token";
+import { tokenState } from "@/lib/orderStore/types";
 import { SITE_URL } from "@/lib/seo";
 
 export type OrderState =
@@ -41,6 +42,8 @@ export type ConfirmState =
 
 const REJECTED = "Votre commande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.";
 const UNAVAILABLE = `Les commandes en ligne sont momentanément indisponibles. Appelez-nous au ${contactInfo.phone}.`;
+const NO_LONGER_AVAILABLE =
+    "Cette commande ne peut plus être confirmée : la date de retrait ou un des miels n'est plus disponible. Refaites votre commande.";
 
 /**
  * Première étape : vérifie le formulaire et envoie au client un e-mail avec un
@@ -75,41 +78,52 @@ export async function requestOrder(_previous: OrderState, formData: FormData): P
         return { status: "invalid", errors: result.errors };
     }
 
+    const store = getOrderStore();
+    if (!store) {
+        console.error("[commande] Supabase n'est pas configuré : impossible d'enregistrer la commande.");
+        return { status: "error", message: UNAVAILABLE };
+    }
     const config = orderMailConfig();
-    if (!config.linkSecret) {
-        console.error("[commande] ORDER_LINK_SECRET manquante : impossible de créer le lien de confirmation.");
+    const order = { ...result.order, reference: createOrderReference(now) };
+    const ipHash = hashIp(ip, ipHashSecret());
+    const emailKey = order.customer.email.toLowerCase();
+    const { token, hash } = createConfirmationToken();
+
+    try {
+        // Limites par adresse IP et par e-mail. En « dry run », rien n'est envoyé : pas de limite.
+        if (!config.dryRun && overRequestLimit(await store.countRecentRequests({ ipHash, emailKey, now }))) {
+            console.warn(`[commande] limite atteinte (e-mail ${emailKey})`);
+            return {
+                status: "error",
+                message: `Vous avez déjà passé plusieurs commandes récemment. Pour en ajouter une, appelez-nous au ${contactInfo.phone}.`,
+            };
+        }
+        await store.createPendingOrder({
+            order,
+            tokenHash: hash,
+            tokenExpiresAt: new Date(now.getTime() + CONFIRMATION_TTL_MS),
+            ipHash,
+            now,
+        });
+    } catch (error) {
+        console.error("[commande] enregistrement impossible", error);
         return { status: "error", message: UNAVAILABLE };
     }
 
-    const order = { ...result.order, reference: createOrderReference(now) };
-
-    // Limites par adresse IP et par e-mail. En « dry run », rien n'est envoyé : pas de limite.
-    const emailKey = order.customer.email.toLowerCase();
-    if (!config.dryRun && (ordersPerIp.isLimited(ip) || ordersPerEmail.isLimited(emailKey))) {
-        console.warn(`[commande] limite atteinte (IP ${ip}, e-mail ${emailKey})`);
-        return {
-            status: "error",
-            message: `Vous avez déjà passé plusieurs commandes récemment. Pour en ajouter une, appelez-nous au ${contactInfo.phone}.`,
-        };
-    }
-
     // En « dry run », lien relatif : il fonctionne aussi en local et dans les tests.
-    const path = `${CONFIRMATION_PATH}?t=${createOrderToken(order, config.linkSecret, now.getTime())}`;
+    const path = `${CONFIRMATION_PATH}?t=${token}`;
     const link = config.dryRun ? path : `${SITE_URL}${path}`;
 
     try {
         await sendEmail(verificationEmail(order, link, config.sellerAddress), config);
     } catch (error) {
-        console.error("[commande] e-mail de confirmation non envoyé", error);
+        console.error(`[commande] e-mail de confirmation de ${order.reference} non envoyé`, error);
         return {
             status: "error",
             message:
                 "L'e-mail de confirmation n'a pas pu être envoyé. Vérifiez votre adresse, réessayez dans quelques instants ou contactez-nous par téléphone.",
         };
     }
-
-    ordersPerIp.record(ip);
-    ordersPerEmail.record(emailKey);
 
     return { status: "sent", email: order.customer.email, testLink: config.dryRun ? link : undefined };
 }
@@ -119,46 +133,46 @@ export async function requestOrder(_previous: OrderState, formData: FormData): P
  * puis envoyée au Rucher, et le client reçoit sa confirmation définitive.
  */
 export async function confirmOrder(_previous: ConfirmState, formData: FormData): Promise<ConfirmState> {
+    const store = getOrderStore();
+    if (!store) {
+        console.error("[commande] Supabase n'est pas configuré : impossible de confirmer la commande.");
+        return { status: "error", message: UNAVAILABLE };
+    }
     const config = orderMailConfig();
-    if (!config.linkSecret) {
-        console.error("[commande] ORDER_LINK_SECRET manquante : impossible de lire le lien de confirmation.");
+    const now = new Date();
+    const token = formData.get("token");
+    const tokenHash = hashConfirmationToken(typeof token === "string" ? token : "");
+
+    let result;
+    try {
+        // Vérifie d'abord que la date de retrait et les miels sont toujours disponibles.
+        const pending = await store.findByToken(tokenHash);
+        if (pending && tokenState(pending, now) === "pending" && !isStillAvailable(pending, { now })) {
+            return { status: "error", message: NO_LONGER_AVAILABLE };
+        }
+        result = await store.confirm(tokenHash, now);
+    } catch (error) {
+        console.error("[commande] confirmation impossible", error);
         return { status: "error", message: UNAVAILABLE };
     }
 
-    const token = formData.get("token");
-    const pending = openPendingOrder(typeof token === "string" ? token : "", config.linkSecret);
-    if (!pending.ok) {
-        return {
-            status: "error",
-            message:
-                pending.reason === "unavailable"
-                    ? "Cette commande ne peut plus être confirmée : la date de retrait ou un des miels n'est plus disponible. Refaites votre commande."
-                    : "Ce lien de confirmation n'est plus valable. Refaites votre commande.",
-        };
+    if (result.kind === "already") {
+        return { status: "confirmed", reference: result.order.reference, alreadyConfirmed: true };
+    }
+    if (result.kind !== "confirmed") {
+        return { status: "error", message: "Ce lien de confirmation n'est plus valable. Refaites votre commande." };
     }
 
-    const { order } = pending;
-    if (confirmedOrders.isLimited(order.reference)) {
-        return { status: "confirmed", reference: order.reference, alreadyConfirmed: true };
-    }
-
+    const { order } = result;
     try {
-        // L'e-mail au Rucher d'abord : sans lui, la commande n'existe pas.
         await sendEmail(sellerOrderEmail(order, config.sellerAddress), config);
     } catch (error) {
-        console.error(`[commande] envoi de ${order.reference} au Rucher impossible`, error);
-        return {
-            status: "error",
-            message:
-                "Votre commande n'a pas pu être enregistrée. Réessayez dans quelques instants ou contactez-nous par téléphone.",
-        };
+        // La commande est enregistrée : elle apparaîtra dans l'administration même sans cet e-mail.
+        console.error(`[commande] e-mail de ${order.reference} au Rucher non envoyé`, error);
     }
-    confirmedOrders.record(order.reference);
-
     try {
         await sendEmail(customerOrderEmail(order, config.sellerAddress), config);
     } catch (error) {
-        // La commande est bien reçue : on ne bloque pas le client pour sa confirmation.
         console.error(`[commande] confirmation ${order.reference} non envoyée au client`, error);
     }
 

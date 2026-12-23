@@ -32,7 +32,7 @@ const itemsAccordion: AccordionItem[] = [
         icon: "person",
         title: "Informations de commande",
         content:
-            "Lorsque vous commandez, nous collectons vos nom et prénom, votre adresse e-mail, votre numéro de téléphone et, le cas échéant, votre message. Ils servent à préparer votre commande, à vous la confirmer et à vous joindre en cas d'imprévu. Tant que vous n'avez pas confirmé votre commande, ces informations ne sont enregistrées nulle part : elles figurent seulement, chiffrées, dans le lien de confirmation envoyé à votre adresse, valable 24 heures. Le récapitulatif nous est transmis par e-mail via notre prestataire d'envoi (Resend), qui ne l'utilise pas à d'autres fins. Ces données sont conservées le temps du suivi de la commande, puis pendant la durée imposée par nos obligations comptables.",
+            "Lorsque vous commandez, nous collectons vos nom et prénom, votre adresse e-mail, votre numéro de téléphone et, le cas échéant, votre message. Ils servent à préparer votre commande, à vous la confirmer, à vous rappeler votre retrait et à vous joindre en cas d'imprévu. Votre commande est enregistrée dans notre base de données, hébergée dans l'Union européenne par notre prestataire Supabase ; les e-mails sont envoyés via notre prestataire Resend. Ces prestataires n'utilisent pas vos données à d'autres fins. Une commande jamais confirmée par le lien reçu par e-mail est supprimée au bout de 48 heures. Pour une commande confirmée, vos coordonnées sont effacées 3 ans après le retrait ; le contenu et le montant de la commande sont conservés pendant la durée imposée par nos obligations comptables.",
         open: true,
     },
     {
@@ -51,7 +51,7 @@ const itemsAccordion: AccordionItem[] = [
         icon: "server",
         title: "Protection contre les abus",
         content:
-            "Pour empêcher les robots d'utiliser le formulaire de commande, votre adresse IP et votre adresse e-mail sont gardées en mémoire au plus 24 heures afin de limiter le nombre de commandes envoyées. Elles ne sont ni enregistrées ailleurs ni utilisées à d'autres fins."
+            "Pour empêcher les robots d'utiliser le formulaire de commande, nous limitons le nombre de demandes par adresse e-mail et par adresse IP. Votre adresse IP est enregistrée avec votre demande sous une forme brouillée, qui ne permet pas de la retrouver, et effacée au bout de 24 heures. Elle n'est utilisée à aucune autre fin."
             + (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
                 ? " Le formulaire est également protégé par Cloudflare Turnstile, une vérification anti-robot sans cookie publicitaire, qui traite des informations techniques sur votre navigateur."
                 : ""),

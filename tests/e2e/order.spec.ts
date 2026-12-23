@@ -77,10 +77,10 @@ test.describe("commande en retrait", () => {
         await expect(confirmation).toContainText(/RA-\d{6}-[A-Z2-9]{4}/);
         await expect(confirmation).toContainText("camille@example.fr");
 
-        // Un second clic sur le même lien n'envoie pas la commande deux fois.
+        // Rouvrir le lien n'envoie pas la commande une deuxième fois.
         await page.reload();
-        await page.getByRole("button", { name: "Commander et payer au retrait" }).click();
         await expect(page.getByRole("heading", { name: "Cette commande est déjà confirmée" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Commander et payer au retrait" })).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 

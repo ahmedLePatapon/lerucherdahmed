@@ -44,6 +44,28 @@ jobs:
       - name: Tests unitaires
         run: npm test
 
+  db:
+    name: Base de données (Supabase local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Démarrer Supabase et appliquer les migrations
+        run: npm run db:start
+
+      - name: Tests de la base (stockage des commandes, sécurité)
+        run: npm run test:db
+
   e2e:
     name: Build et tests de bout en bout
     runs-on: ubuntu-latest

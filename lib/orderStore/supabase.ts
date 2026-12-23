@@ -2,9 +2,14 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
 import {
+    PICKUP_TRANSITIONS,
+    type CancelResult,
+    type Closure,
     type ConfirmResult,
+    type OrderFilter,
     type OrderStatus,
     type OrderStore,
+    type PickupStatus,
     type PendingOrderInput,
     type StoredOrder,
 } from "./types";
@@ -234,5 +239,63 @@ export class SupabaseOrderStore implements OrderStore {
                       .from("pickup_capacity")
                       .upsert({ point_id: pointId, max_orders_per_slot: maxOrdersPerSlot });
         if (error) fail("capacité des créneaux", error);
+    }
+
+    async listOrders({ from, to, statuses, pointId }: OrderFilter): Promise<StoredOrder[]> {
+        let query = this.db.from("orders").select(ORDER_COLUMNS);
+        if (from) query = query.gte("pickup_date", from);
+        if (to) query = query.lte("pickup_date", to);
+        if (statuses) query = query.in("status", [...statuses]);
+        if (pointId) query = query.eq("pickup_point_id", pointId);
+        const { data, error } = await query
+            .order("pickup_date")
+            .order("pickup_slot")
+            .order("created_at")
+            .returns<OrderRow[]>();
+        if (error) fail("liste des commandes", error);
+        return (data ?? []).map(toStoredOrder);
+    }
+
+    async setPickupStatus(orderId: string, status: PickupStatus, now: Date): Promise<boolean> {
+        // Le filtre sur le statut actuel rend la mise à jour sûre même si deux onglets cliquent en même temps.
+        const { data, error } = await this.db
+            .from("orders")
+            .update({ status, status_changed_at: now.toISOString() })
+            .eq("id", orderId)
+            .in("status", [...PICKUP_TRANSITIONS[status]])
+            .select("id");
+        if (error) fail("statut de la commande", error);
+        return (data ?? []).length === 1;
+    }
+
+    async cancelOrder(orderId: string, now: Date): Promise<CancelResult> {
+        const { data: kind, error } = await this.db.rpc("cancel_order", {
+            p_order_id: orderId,
+            p_now: now.toISOString(),
+        });
+        if (error) fail("annulation de la commande", error);
+
+        if (kind === "cancelled") {
+            const { data, error: readError } = await this.db
+                .from("orders")
+                .select(ORDER_COLUMNS)
+                .eq("id", orderId)
+                .single<OrderRow>();
+            if (readError) fail("lecture de la commande annulée", readError);
+            return { kind, order: toStoredOrder(data) };
+        }
+        if (kind === "already" || kind === "not_cancellable" || kind === "not_found") return { kind };
+        throw new Error(`Supabase : résultat d'annulation inattendu (${String(kind)}).`);
+    }
+
+    async listClosures(from: string): Promise<Closure[]> {
+        const { data, error } = await this.db
+            .from("closures")
+            .select("point_id, date, reason")
+            .gte("date", from)
+            .order("date")
+            .order("point_id");
+        if (error) fail("liste des dates fermées", error);
+        return (data ?? []).map((row) => ({ pointId: row.point_id, date: row.date, reason: row.reason }));
     }
 }

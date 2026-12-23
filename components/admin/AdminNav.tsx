@@ -1,0 +1,39 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const LINKS = [
+    { href: "/admin", label: "Commandes" },
+    { href: "/admin/preparation", label: "Préparation" },
+    { href: "/admin/stock", label: "Stock" },
+    { href: "/admin/marches", label: "Marchés" },
+];
+
+export function AdminNav() {
+    const pathname = usePathname();
+    return (
+        <nav aria-label="Administration">
+            <ul className="flex flex-wrap gap-1">
+                {LINKS.map((link) => {
+                    const current = pathname === link.href;
+                    return (
+                        <li key={link.href}>
+                            <Link
+                                href={link.href}
+                                aria-current={current ? "page" : undefined}
+                                className={cn(
+                                    "inline-flex h-10 items-center rounded-lg px-3 text-sm font-semibold",
+                                    current ? "bg-primary text-neutral-dark" : "hover:bg-primary/10"
+                                )}
+                            >
+                                {link.label}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    );
+}

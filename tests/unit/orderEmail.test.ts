@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { customerOrderEmail, orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
+import { cancelledOrderEmail, customerOrderEmail, orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
 import type { Order } from "@/lib/orders";
 
 const order: Order = {
@@ -134,5 +134,23 @@ describe("sendEmail", () => {
         vi.spyOn(console, "info").mockImplementation(() => {});
         await sendEmail(message, { from: "x", sellerAddress: "", dryRun: true }, fetchMock);
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("cancelledOrderEmail", () => {
+    const email = cancelledOrderEmail(order, "rucher@example.fr");
+
+    it("prévient le client, avec une réponse au Rucher", () => {
+        expect(email.to).toBe("camille@example.fr");
+        expect(email.replyTo).toBe("rucher@example.fr");
+        expect(email.subject).toBe("Commande RA-261223-ABCD annulée — Le Rucher d'Ahmed");
+        expect(email.text).toContain("prévue le samedi 26 décembre 2026 (9 h – 9 h 30) au Marché du samedi, est annulée");
+        expect(email.text).toContain("Vous n'avez rien à régler.");
+        expect(email.text).toContain("2 × Miel d'Acacia (500g)");
+    });
+
+    it("échappe le nom du client dans la version HTML", () => {
+        expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+        expect(email.html).not.toContain("<b>Martin</b>");
     });
 });

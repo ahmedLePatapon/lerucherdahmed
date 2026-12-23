@@ -18,8 +18,13 @@ test.describe("disponibilités lues dans la base", () => {
     const [saturday, sunday] = pickupPoints;
     const firstDate = (point: typeof saturday) => pickupCalendar(point, NO_RESTRICTIONS).dates[0];
 
+    let fullSlotReference = "";
+
     test.afterAll(async () => {
         const db = store();
+        // La commande qui remplissait le créneau est annulée : la base locale reste propre d'un passage à l'autre.
+        const [seeded] = (await db.listOrders({ pointId: sunday.id })).filter((order) => order.reference === fullSlotReference);
+        if (seeded) await db.cancelOrder(seeded.id, new Date());
         await db.setStock("miel-printemps", null);
         await db.setStock("miel-colza", null);
         await db.removeClosure(saturday.id, firstDate(saturday));
@@ -59,6 +64,7 @@ test.describe("disponibilités lues dans la base", () => {
 
         // Une commande confirmée occupe la seule place du premier créneau.
         const reference = `RA-${String(Date.now()).slice(-6)}-E2E${Math.floor(Math.random() * 10)}`;
+        fullSlotReference = reference;
         const tokenHash = `e2e-${Date.now()}-${Math.random()}`;
         const now = new Date();
         await db.createPendingOrder({

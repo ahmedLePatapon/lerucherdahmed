@@ -1,0 +1,42 @@
+const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
+    statut: { text: "Statut mis à jour.", tone: "ok" },
+    "statut-refuse": { text: "Ce changement n'est plus possible : la commande a changé entre-temps.", tone: "error" },
+    annulee: { text: "Commande annulée. Les pots suivis sont revenus dans le stock.", tone: "ok" },
+    "annulee-mail": {
+        text: "Commande annulée et client prévenu par e-mail. Les pots suivis sont revenus dans le stock.",
+        tone: "ok",
+    },
+    "annulee-mail-echec": {
+        text: "Commande annulée, mais l'e-mail au client n'a pas pu partir : prévenez-le par téléphone.",
+        tone: "error",
+    },
+    "deja-annulee": { text: "Cette commande était déjà annulée ou expirée.", tone: "error" },
+    "non-annulable": {
+        text: "Une commande retirée ou non retirée ne s'annule pas : remettez-la d'abord « à retirer ».",
+        tone: "error",
+    },
+    introuvable: { text: "Commande introuvable.", tone: "error" },
+    stock: { text: "Stock enregistré.", tone: "ok" },
+    capacite: { text: "Capacité enregistrée.", tone: "ok" },
+    reouverture: { text: "Date rouverte : elle est de nouveau proposée aux clients.", tone: "ok" },
+    invalide: { text: "Valeur refusée : vérifiez le formulaire.", tone: "error" },
+    erreur: { text: "La base de données n'a pas répondu. Réessayez dans un instant.", tone: "error" },
+};
+
+/** Message après une action (paramètre ?notice=… de l'URL). */
+export function Notice({ code }: { code?: string | string[] }) {
+    const notice = typeof code === "string" ? NOTICES[code] : undefined;
+    if (!notice) return null;
+    return (
+        <p
+            role={notice.tone === "error" ? "alert" : "status"}
+            className={
+                notice.tone === "error"
+                    ? "mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800 print:hidden"
+                    : "mb-6 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-accent print:hidden"
+            }
+        >
+            {notice.text}
+        </p>
+    );
+}

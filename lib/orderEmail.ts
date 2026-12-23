@@ -177,6 +177,28 @@ export function customerOrderEmail(order: Order, replyTo: string): EmailMessage 
     };
 }
 
+/** Prévient le client que sa commande est annulée par le Rucher. */
+export function cancelledOrderEmail(order: Order, replyTo: string): EmailMessage {
+    const { date, slot } = order.pickup;
+    const greeting = `Bonjour ${order.customer.name},`;
+    const intro = `Votre commande ${order.reference}, prévue le ${formatPickupDate(date)} (${formatSlot(slot)}) au ${order.pickup.point.name}, est annulée. Vous n'avez rien à régler.`;
+    const contact = `Pour toute question, répondez à cet e-mail ou appelez-nous au ${contactInfo.phone}. Vous pouvez aussi repasser commande sur ${SITE_URL}/commander.`;
+
+    return {
+        to: order.customer.email,
+        replyTo,
+        subject: `Commande ${order.reference} annulée — ${SITE_NAME}`,
+        text: [greeting, "", intro, "", ...linesAsText(order), "", contact, "", SITE_NAME].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([greeting, intro]) +
+            `<h2 style="font-size:16px;margin-top:20px">Commande annulée</h2>${linesAsHtml(order)}` +
+            `<p style="margin:16px 0 6px">${escapeHtml(contact)}</p>` +
+            `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
 export interface OrderMailConfig {
     apiKey?: string;
     from: string;

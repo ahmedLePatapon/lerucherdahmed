@@ -1,9 +1,14 @@
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
 import {
+    PICKUP_TRANSITIONS,
     tokenState,
+    type CancelResult,
+    type Closure,
     type ConfirmResult,
+    type OrderFilter,
     type OrderStore,
+    type PickupStatus,
     type PendingOrderInput,
     type StoredOrder,
 } from "./types";
@@ -135,5 +140,54 @@ export class MemoryOrderStore implements OrderStore {
     async setSlotCapacity(pointId: string, maxOrdersPerSlot: number | null): Promise<void> {
         if (maxOrdersPerSlot === null) this.capacity.delete(pointId);
         else this.capacity.set(pointId, maxOrdersPerSlot);
+    }
+
+    async listOrders({ from, to, statuses, pointId }: OrderFilter): Promise<StoredOrder[]> {
+        return this.entries
+            .map((entry) => entry.order)
+            .filter(
+                (order) =>
+                    (!from || order.pickup.date >= from) &&
+                    (!to || order.pickup.date <= to) &&
+                    (!statuses || statuses.includes(order.status)) &&
+                    (!pointId || order.pickup.point.id === pointId)
+            )
+            .sort(
+                (a, b) =>
+                    a.pickup.date.localeCompare(b.pickup.date) ||
+                    a.pickup.slot.localeCompare(b.pickup.slot) ||
+                    a.createdAt.getTime() - b.createdAt.getTime()
+            )
+            .map((order) => structuredClone(order));
+    }
+
+    async setPickupStatus(orderId: string, status: PickupStatus): Promise<boolean> {
+        const order = this.entries.find((entry) => entry.order.id === orderId)?.order;
+        if (!order || !PICKUP_TRANSITIONS[status].includes(order.status)) return false;
+        order.status = status;
+        return true;
+    }
+
+    async cancelOrder(orderId: string): Promise<CancelResult> {
+        const order = this.entries.find((entry) => entry.order.id === orderId)?.order;
+        if (!order) return { kind: "not_found" };
+        if (order.status === "annulee" || order.status === "expiree") return { kind: "already" };
+        if (order.status !== "en_attente" && order.status !== "confirmee") return { kind: "not_cancellable" };
+
+        if (order.status === "confirmee") {
+            for (const line of order.lines) {
+                const remaining = this.stock.get(line.slug);
+                if (remaining !== undefined) this.stock.set(line.slug, remaining + line.quantity);
+            }
+        }
+        order.status = "annulee";
+        return { kind: "cancelled", order: structuredClone(order) };
+    }
+
+    async listClosures(from: string): Promise<Closure[]> {
+        return [...this.closures.values()]
+            .filter((closure) => closure.date >= from)
+            .sort((a, b) => a.date.localeCompare(b.date) || a.pointId.localeCompare(b.pointId))
+            .map((closure) => ({ ...closure }));
     }
 }

@@ -43,7 +43,11 @@ export default function ProductInfo({ product }: Props) {
 
             <div className="mb-4">
                 {product.inStock ? (
-                    <span className="text-sm text-green-700 font-medium">En stock</span>
+                    <span className="text-sm text-green-700 font-medium">
+                        {product.quantity !== undefined && product.quantity <= 5
+                            ? `En stock : plus que ${product.quantity} pot${product.quantity > 1 ? "s" : ""}`
+                            : "En stock"}
+                    </span>
                 ) : (
                     <span className="text-sm text-red-600 font-medium">Rupture de stock</span>
                 )}

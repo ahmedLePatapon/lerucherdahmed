@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
+import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
 import {
-    unconfirmedResult,
     type ConfirmResult,
     type OrderStatus,
     type OrderStore,
@@ -151,19 +151,88 @@ export class SupabaseOrderStore implements OrderStore {
         return data ? toStoredOrder(data) : null;
     }
 
-    async confirm(tokenHash: string, now: Date): Promise<ConfirmResult> {
-        // Une seule requête UPDATE … WHERE status = 'en_attente' : Postgres garantit
-        // qu'un seul des clics simultanés passe.
-        const { data, error } = await this.db
-            .from("orders")
-            .update({ status: "confirmee", confirmed_at: now.toISOString() })
-            .eq("confirmation_token_hash", tokenHash)
-            .eq("status", "en_attente")
-            .gt("token_expires_at", now.toISOString())
-            .select(ORDER_COLUMNS)
-            .returns<OrderRow[]>();
+    async confirm(tokenHash: string, now: Date, defaultCapacity: number): Promise<ConfirmResult> {
+        // Toutes les vérifications et le décompte du stock se font dans une
+        // seule transaction Postgres (fonction confirm_order).
+        const { data: kind, error } = await this.db.rpc("confirm_order", {
+            p_token_hash: tokenHash,
+            p_now: now.toISOString(),
+            p_default_capacity: defaultCapacity,
+        });
         if (error) fail("confirmation de la commande", error);
-        if (data && data.length === 1) return { kind: "confirmed", order: toStoredOrder(data[0]) };
-        return unconfirmedResult(await this.findByToken(tokenHash), now);
+
+        if (kind === "confirmed" || kind === "already") {
+            const order = await this.findByToken(tokenHash);
+            if (!order) throw new Error("Supabase : commande confirmée introuvable.");
+            return { kind, order };
+        }
+        if (kind === "expired" || kind === "invalid" || kind === "closed" || kind === "full" || kind === "sold_out") {
+            return { kind };
+        }
+        throw new Error(`Supabase : résultat de confirmation inattendu (${String(kind)}).`);
+    }
+
+    async getAvailability({ from, to }: { from: string; to: string }): Promise<Availability> {
+        const [closures, booked, stock, capacity] = await Promise.all([
+            this.db.from("closures").select("point_id, date").gte("date", from).lte("date", to),
+            this.db
+                .from("orders")
+                .select("pickup_point_id, pickup_date, pickup_slot")
+                .in("status", [...BOOKED_STATUSES])
+                .gte("pickup_date", from)
+                .lte("pickup_date", to),
+            this.db.from("stock").select("product_slug, quantity"),
+            this.db.from("pickup_capacity").select("point_id, max_orders_per_slot"),
+        ]);
+        for (const [action, result] of [
+            ["dates fermées", closures],
+            ["créneaux pris", booked],
+            ["stock", stock],
+            ["capacités", capacity],
+        ] as const) {
+            if (result.error) fail(`lecture des ${action}`, result.error);
+        }
+
+        const bookedBySlot: Record<string, number> = {};
+        for (const row of booked.data ?? []) {
+            const key = slotKey(row.pickup_point_id, row.pickup_date, row.pickup_slot);
+            bookedBySlot[key] = (bookedBySlot[key] ?? 0) + 1;
+        }
+        return {
+            closures: (closures.data ?? []).map((row) => ({ pointId: row.point_id, date: row.date })),
+            booked: bookedBySlot,
+            capacity: Object.fromEntries((capacity.data ?? []).map((row) => [row.point_id, row.max_orders_per_slot])),
+            stock: Object.fromEntries((stock.data ?? []).map((row) => [row.product_slug, row.quantity])),
+        };
+    }
+
+    async setStock(productSlug: string, quantity: number | null): Promise<void> {
+        const { error } =
+            quantity === null
+                ? await this.db.from("stock").delete().eq("product_slug", productSlug)
+                : await this.db
+                      .from("stock")
+                      .upsert({ product_slug: productSlug, quantity, updated_at: new Date().toISOString() });
+        if (error) fail("mise à jour du stock", error);
+    }
+
+    async addClosure({ pointId, date, reason = "" }: { pointId: string; date: string; reason?: string }): Promise<void> {
+        const { error } = await this.db.from("closures").upsert({ point_id: pointId, date, reason });
+        if (error) fail("fermeture d'une date", error);
+    }
+
+    async removeClosure(pointId: string, date: string): Promise<void> {
+        const { error } = await this.db.from("closures").delete().eq("point_id", pointId).eq("date", date);
+        if (error) fail("réouverture d'une date", error);
+    }
+
+    async setSlotCapacity(pointId: string, maxOrdersPerSlot: number | null): Promise<void> {
+        const { error } =
+            maxOrdersPerSlot === null
+                ? await this.db.from("pickup_capacity").delete().eq("point_id", pointId)
+                : await this.db
+                      .from("pickup_capacity")
+                      .upsert({ point_id: pointId, max_orders_per_slot: maxOrdersPerSlot });
+        if (error) fail("capacité des créneaux", error);
     }
 }

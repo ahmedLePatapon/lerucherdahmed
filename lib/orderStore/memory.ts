@@ -1,6 +1,7 @@
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
+import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
 import {
-    unconfirmedResult,
+    tokenState,
     type ConfirmResult,
     type OrderStore,
     type PendingOrderInput,
@@ -19,6 +20,9 @@ interface Entry {
  */
 export class MemoryOrderStore implements OrderStore {
     private entries: Entry[] = [];
+    private stock = new Map<string, number>();
+    private closures = new Map<string, { pointId: string; date: string; reason: string }>();
+    private capacity = new Map<string, number>();
 
     async createPendingOrder({ order, tokenHash, tokenExpiresAt, ipHash, now }: PendingOrderInput): Promise<void> {
         if (this.entries.some((entry) => entry.order.reference === order.reference)) {
@@ -63,14 +67,73 @@ export class MemoryOrderStore implements OrderStore {
         return entry ? structuredClone(entry.order) : null;
     }
 
-    async confirm(tokenHash: string, now: Date): Promise<ConfirmResult> {
-        const entry = this.entries.find((candidate) => candidate.tokenHash === tokenHash);
-        const order = entry?.order;
-        if (order && order.status === "en_attente" && order.tokenExpiresAt && order.tokenExpiresAt > now) {
-            order.status = "confirmee";
-            order.confirmedAt = now;
-            return { kind: "confirmed", order: structuredClone(order) };
+    // JavaScript n'exécute qu'une fonction à la fois : sans « await » au milieu,
+    // la confirmation est atomique, comme la transaction côté Supabase.
+    async confirm(tokenHash: string, now: Date, defaultCapacity: number): Promise<ConfirmResult> {
+        const order = this.entries.find((candidate) => candidate.tokenHash === tokenHash)?.order ?? null;
+        const state = tokenState(order, now);
+        if (!order || state === "invalid") return { kind: "invalid" };
+        if (state === "already") return { kind: "already", order: structuredClone(order) };
+        if (state === "expired") return { kind: "expired" };
+
+        const { point, date, slot } = order.pickup;
+        if (this.closures.has(slotKey(point.id, date, ""))) return { kind: "closed" };
+
+        const booked = this.entries.filter(
+            ({ order: other }) =>
+                (BOOKED_STATUSES as readonly string[]).includes(other.status) &&
+                slotKey(other.pickup.point.id, other.pickup.date, other.pickup.slot) === slotKey(point.id, date, slot)
+        ).length;
+        if (booked >= (this.capacity.get(point.id) ?? defaultCapacity)) return { kind: "full" };
+
+        const short = order.lines.some((line) => {
+            const remaining = this.stock.get(line.slug);
+            return remaining !== undefined && remaining < line.quantity;
+        });
+        if (short) return { kind: "sold_out" };
+
+        for (const line of order.lines) {
+            const remaining = this.stock.get(line.slug);
+            if (remaining !== undefined) this.stock.set(line.slug, remaining - line.quantity);
         }
-        return unconfirmedResult(order ? structuredClone(order) : null, now);
+        order.status = "confirmee";
+        order.confirmedAt = now;
+        return { kind: "confirmed", order: structuredClone(order) };
+    }
+
+    async getAvailability({ from, to }: { from: string; to: string }): Promise<Availability> {
+        const inWindow = (date: string) => date >= from && date <= to;
+        const booked: Record<string, number> = {};
+        for (const { order } of this.entries) {
+            if (!(BOOKED_STATUSES as readonly string[]).includes(order.status) || !inWindow(order.pickup.date)) continue;
+            const key = slotKey(order.pickup.point.id, order.pickup.date, order.pickup.slot);
+            booked[key] = (booked[key] ?? 0) + 1;
+        }
+        return {
+            closures: [...this.closures.values()]
+                .filter((closure) => inWindow(closure.date))
+                .map(({ pointId, date }) => ({ pointId, date })),
+            booked,
+            capacity: Object.fromEntries(this.capacity),
+            stock: Object.fromEntries(this.stock),
+        };
+    }
+
+    async setStock(productSlug: string, quantity: number | null): Promise<void> {
+        if (quantity === null) this.stock.delete(productSlug);
+        else this.stock.set(productSlug, quantity);
+    }
+
+    async addClosure({ pointId, date, reason = "" }: { pointId: string; date: string; reason?: string }): Promise<void> {
+        this.closures.set(slotKey(pointId, date, ""), { pointId, date, reason });
+    }
+
+    async removeClosure(pointId: string, date: string): Promise<void> {
+        this.closures.delete(slotKey(pointId, date, ""));
+    }
+
+    async setSlotCapacity(pointId: string, maxOrdersPerSlot: number | null): Promise<void> {
+        if (maxOrdersPerSlot === null) this.capacity.delete(pointId);
+        else this.capacity.set(pointId, maxOrdersPerSlot);
     }
 }

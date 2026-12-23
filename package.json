@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "sh scripts/test-db.sh",
+    "test:e2e:db": "sh scripts/test-db.sh e2e",
     "db:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta",
     "db:stop": "supabase stop",
     "test:e2e": "playwright test",

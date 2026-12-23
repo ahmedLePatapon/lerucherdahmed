@@ -136,8 +136,6 @@ export const products: Product[] = [
     },
 ];
 
-export const featuredProducts = products.filter((p) => p.featured);
-
 export function getProductBySlug(slug: string): Product | undefined {
     return products.find((p) => p.slug === slug);
 }

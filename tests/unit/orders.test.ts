@@ -8,6 +8,7 @@ import {
     validateOrder,
     type ValidationContext,
 } from "@/lib/orders";
+import { NO_RESTRICTIONS } from "@/lib/availability";
 
 const product = (overrides: Partial<Product>): Product => ({
     id: "1",
@@ -44,7 +45,7 @@ const context: ValidationContext = {
     now: new Date("2026-12-23T09:00:00Z"),
     products,
     points: [market],
-    settings: { minNoticeHours: 24, weeksAhead: 4, closedDates: [], maxQuantityPerProduct: 12 },
+    settings: { minNoticeHours: 24, weeksAhead: 4, closedDates: [], maxQuantityPerProduct: 12, maxOrdersPerSlot: 4 },
 };
 
 function form(overrides: Record<string, string | null> = {}): FormData {
@@ -160,6 +161,37 @@ describe("createOrderReference", () => {
     });
 });
 
+describe("validateOrder avec le stock et les créneaux", () => {
+    const slot = "2026-12-26|09:00-09:30";
+
+    it("refuse plus de pots qu'il n'en reste, ou un miel épuisé", () => {
+        const few = validateOrder(form(), { ...context, availability: { ...NO_RESTRICTIONS, stock: { acacia: 1 } } });
+        expect(few.ok || few.errors.items).toBe("Il ne reste que 1 pot de Miel d'Acacia.");
+        const none = validateOrder(form(), { ...context, availability: { ...NO_RESTRICTIONS, stock: { acacia: 0 } } });
+        expect(none.ok || none.errors.items).toBe("Le Miel d'Acacia est épuisé : retirez-le de votre commande.");
+        const enough = validateOrder(form(), { ...context, availability: { ...NO_RESTRICTIONS, stock: { acacia: 2 } } });
+        expect(enough.ok).toBe(true);
+    });
+
+    it("refuse un créneau complet ou une date fermée", () => {
+        const full = validateOrder(form(), {
+            ...context,
+            availability: { ...NO_RESTRICTIONS, booked: { [`marche|${slot}`]: 4 } },
+        });
+        expect(full.ok || full.errors.pickupSlot).toBe("Ce créneau est complet : choisissez-en un autre.");
+        const closed = validateOrder(form(), {
+            ...context,
+            availability: { ...NO_RESTRICTIONS, closures: [{ pointId: "marche", date: "2026-12-26" }] },
+        });
+        expect(closed.ok || closed.errors.pickupDate).toBe("Choisissez une date de retrait parmi celles proposées.");
+    });
+
+    it("ne propose pas un miel épuisé", () => {
+        const availability = { ...NO_RESTRICTIONS, stock: { acacia: 0, chataignier: 4 } };
+        expect(orderableProducts(products, availability).map((p) => [p.slug, p.quantity])).toEqual([["chataignier", 4]]);
+    });
+});
+
 describe("isStillAvailable", () => {
     const result = validateOrder(form(), context);
     if (!result.ok) throw new Error("commande d'exemple invalide");
@@ -172,6 +204,11 @@ describe("isStillAvailable", () => {
     it("refuse quand le délai avant le marché n'est plus respecté", () => {
         // Vendredi 25 à 10 h, heure de Paris : moins de 24 h avant le marché du samedi.
         expect(isStillAvailable(order, { ...context, now: new Date("2026-12-25T09:00:00Z") })).toBe(false);
+    });
+
+    it("refuse quand le marché a été fermé ce jour-là", () => {
+        const closures = [{ pointId: "marche", date: "2026-12-26" }];
+        expect(isStillAvailable(order, { ...context, availability: { ...NO_RESTRICTIONS, closures } })).toBe(false);
     });
 
     it("refuse quand un miel est épuisé ou le marché retiré", () => {

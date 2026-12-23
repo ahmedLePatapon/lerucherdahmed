@@ -47,7 +47,7 @@ jobs:
   db:
     name: Base de données (Supabase local)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v7
@@ -65,6 +65,23 @@ jobs:
 
       - name: Tests de la base (stockage des commandes, sécurité)
         run: npm run test:db
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests de bout en bout avec la base (stock, créneaux, fermetures)
+        run: npm run test:e2e:db
+
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-db
+          path: playwright-report/
+          retention-days: 7
 
   e2e:
     name: Build et tests de bout en bout

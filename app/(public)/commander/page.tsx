@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/sections/PageHeader";
 import { OrderForm, type PickupOption } from "@/components/order/OrderForm";
-import { pickupPoints, pickupSettings, pickupSlots, upcomingPickupDates } from "@/lib/data/pickup";
+import { pickupCalendar } from "@/lib/availability";
+import { pickupPoints, pickupSettings } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
 import { orderableProducts } from "@/lib/orders";
+import { loadAvailability } from "@/lib/orderStore";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,18 +24,23 @@ export default async function CommanderPage({ searchParams }: Props) {
     const { produit } = await searchParams;
     const preselected = typeof produit === "string" ? produit : undefined;
 
-    const products = orderableProducts().map(({ slug, name, weight, price, image }) => ({
+    const now = new Date();
+    const availability = await loadAvailability(now);
+
+    const products = orderableProducts(undefined, availability).map(({ slug, name, weight, price, image, quantity }) => ({
         slug,
         name,
         weight,
         price,
         image,
+        // Stock suivi : on ne peut pas commander plus que ce qu'il reste.
+        maxQuantity: Math.min(pickupSettings.maxQuantityPerProduct, quantity ?? Infinity),
+        remaining: quantity,
     }));
 
     const pickupOptions: PickupOption[] = pickupPoints.map((point) => ({
         point,
-        dates: upcomingPickupDates(point),
-        slots: pickupSlots(point),
+        ...pickupCalendar(point, availability, now),
     }));
 
     return (
@@ -49,7 +56,6 @@ export default async function CommanderPage({ searchParams }: Props) {
                         products={products}
                         pickupOptions={pickupOptions}
                         paymentMethods={salesTerms.paymentMethods}
-                        maxQuantity={pickupSettings.maxQuantityPerProduct}
                         preselectedSlug={preselected}
                         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
                     />

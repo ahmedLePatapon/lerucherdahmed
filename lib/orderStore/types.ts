@@ -1,3 +1,4 @@
+import type { Availability } from "@/lib/availability";
 import type { Order } from "@/lib/orders";
 
 export type OrderStatus = "en_attente" | "confirmee" | "retiree" | "non_retiree" | "annulee" | "expiree";
@@ -28,7 +29,13 @@ export type ConfirmResult =
     | { kind: "confirmed"; order: StoredOrder }
     | { kind: "already"; order: StoredOrder }
     | { kind: "expired" }
-    | { kind: "invalid" };
+    | { kind: "invalid" }
+    /** Le marché a été fermé ce jour-là entre-temps. */
+    | { kind: "closed" }
+    /** Le créneau s'est rempli entre-temps. */
+    | { kind: "full" }
+    /** Un des miels n'est plus disponible en quantité suffisante. */
+    | { kind: "sold_out" };
 
 export interface OrderStore {
     /** Enregistre une commande en attente de confirmation. */
@@ -38,10 +45,24 @@ export interface OrderStore {
     /** Commande liée à un lien de confirmation, quel que soit son statut. */
     findByToken(tokenHash: string): Promise<StoredOrder | null>;
     /**
-     * Confirme la commande si elle est encore en attente et que le lien n'a pas
-     * expiré. L'opération est atomique : deux clics simultanés ne confirment qu'une fois.
+     * Confirme la commande si elle est encore en attente, que le lien n'a pas
+     * expiré, que la date n'est pas fermée, qu'il reste de la place dans le
+     * créneau et assez de stock ; le stock est alors décompté. L'opération est
+     * atomique : deux clics simultanés ne confirment qu'une fois, et deux
+     * clients ne peuvent pas prendre le même dernier pot ou la même dernière place.
      */
-    confirm(tokenHash: string, now: Date): Promise<ConfirmResult>;
+    confirm(tokenHash: string, now: Date, defaultCapacity: number): Promise<ConfirmResult>;
+
+    /** Dates fermées, créneaux pris (entre deux dates « AAAA-MM-JJ »), stock et capacités. */
+    getAvailability(window: { from: string; to: string }): Promise<Availability>;
+    /** Fixe le nombre de pots disponibles d'un miel (null : ne plus suivre son stock). */
+    setStock(productSlug: string, quantity: number | null): Promise<void>;
+    /** Ferme un marché à une date. */
+    addClosure(closure: { pointId: string; date: string; reason?: string }): Promise<void>;
+    /** Rouvre un marché à une date. */
+    removeClosure(pointId: string, date: string): Promise<void>;
+    /** Nombre maximum de commandes par créneau pour un marché (null : valeur par défaut). */
+    setSlotCapacity(pointId: string, maxOrdersPerSlot: number | null): Promise<void>;
 }
 
 /** État d'un lien de confirmation d'après la commande qu'il désigne. */
@@ -59,12 +80,4 @@ export function tokenState(order: StoredOrder | null, now: Date): TokenState {
         case "annulee":
             return "invalid";
     }
-}
-
-/** Résultat d'une confirmation qui n'a pas abouti, d'après l'état actuel de la commande. */
-export function unconfirmedResult(order: StoredOrder | null, now: Date): ConfirmResult {
-    const state = tokenState(order, now);
-    if (state === "already" && order) return { kind: "already", order };
-    // Un lien encore « pending » ici a expiré entre la lecture et la mise à jour.
-    return { kind: state === "invalid" ? "invalid" : "expired" };
 }

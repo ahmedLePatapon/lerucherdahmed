@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/sections/PageHeader";
 import { ProductCard } from "@/components/cards/ProductCard";
 import { FeatureCard } from "@/components/cards/FeatureCard";
 import { CTASection } from "@/components/sections/CTASection";
-import { products } from "@/lib/data/products";
+import { catalogWithStock } from "@/lib/orderStore";
 
 export const metadata: Metadata = pageMetadata({
     title: "Nos Miels",
@@ -36,7 +36,12 @@ const advantages = [
     },
 ];
 
-export default function NosMielsPage() {
+// Stock réel relu au plus toutes les minutes.
+export const revalidate = 60;
+
+export default async function NosMielsPage() {
+    const products = await catalogWithStock();
+
     return (
         <>
             <PageHeader

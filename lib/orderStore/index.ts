@@ -1,3 +1,5 @@
+import { NO_RESTRICTIONS, availabilityWindow, withStock, type Availability } from "@/lib/availability";
+import { products, type Product } from "@/lib/data/products";
 import { MemoryOrderStore } from "./memory";
 import { SupabaseOrderStore } from "./supabase";
 import type { OrderStore } from "./types";
@@ -32,4 +34,26 @@ export function getOrderStore(env: Env = process.env): OrderStore | null {
 /** Clé qui brouille les adresses IP enregistrées. */
 export function ipHashSecret(env: Env = process.env): string {
     return env.SUPABASE_SECRET_KEY || "dev-only-ip-hash-secret";
+}
+
+/**
+ * Disponibilités du moment (dates fermées, créneaux pris, stock). Sans base,
+ * ou si elle ne répond pas, aucune restriction : la confirmation, elle,
+ * revérifie tout dans la base.
+ */
+export async function loadAvailability(now: Date = new Date()): Promise<Availability> {
+    const store = getOrderStore();
+    if (!store) return NO_RESTRICTIONS;
+    try {
+        return await store.getAvailability(availabilityWindow(now));
+    } catch (error) {
+        console.error("[commande] lecture des disponibilités impossible", error);
+        return NO_RESTRICTIONS;
+    }
+}
+
+/** Le catalogue avec le stock réel : un miel suivi à zéro pot apparaît épuisé. */
+export async function catalogWithStock(): Promise<Product[]> {
+    const availability = await loadAvailability();
+    return products.map((product) => withStock(product, availability));
 }

@@ -101,7 +101,10 @@ export default function CgvPage() {
                 </p>
                 <p>
                     Le contrat est conclu lorsque l&apos;acheteur clique, sur cette page de confirmation, sur le bouton
-                    «&nbsp;{ORDER_SUBMIT_LABEL}&nbsp;». Une commande non confirmée n&apos;est pas transmise au vendeur.
+                    «&nbsp;{ORDER_SUBMIT_LABEL}&nbsp;». Une commande non confirmée n&apos;est pas transmise au vendeur et ne
+                    réserve ni les produits ni le créneau : si, au moment de la confirmation, un produit est épuisé, le
+                    créneau complet ou le marché fermé, la commande ne peut pas être confirmée et l&apos;acheteur en est
+                    informé immédiatement.
                     {" "}{sellerInfo.name} adresse ensuite à l&apos;acheteur une confirmation de la commande par e-mail. Une commande peut aussi être passée par téléphone au{" "}
                     <strong>{sellerInfo.phone}</strong> ou par e-mail à <strong>{sellerInfo.email}</strong> ; elle est
                     alors confirmée par écrit.

@@ -5,7 +5,7 @@ import { ConfirmOrder } from "@/components/order/ConfirmOrder";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
 import { formatPrice, isStillAvailable } from "@/lib/orders";
-import { getOrderStore } from "@/lib/orderStore";
+import { getOrderStore, loadAvailability } from "@/lib/orderStore";
 import { hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState, type StoredOrder } from "@/lib/orderStore/types";
 
@@ -35,7 +35,9 @@ async function loadOrder(token: string): Promise<PageState> {
             return { ok: false, reason: state === "expired" ? "expired" : "invalid" };
         }
         if (state === "already") return { ok: true, order, alreadyConfirmed: true };
-        if (!isStillAvailable(order, { now })) return { ok: false, reason: "unavailable" };
+        if (!isStillAvailable(order, { now, availability: await loadAvailability(now) })) {
+            return { ok: false, reason: "unavailable" };
+        }
         return { ok: true, order, alreadyConfirmed: false };
     } catch (error) {
         console.error("[commande] lecture du lien de confirmation impossible", error);
@@ -47,7 +49,7 @@ const PROBLEMS: Record<Problem, string> = {
     invalid: "Ce lien de confirmation est incomplet ou n'est pas valable. Copiez-le en entier depuis l'e-mail, ou refaites votre commande.",
     expired: "Ce lien de confirmation a expiré : il n'est valable que 24 heures. Refaites votre commande, cela ne prend qu'une minute.",
     unavailable:
-        "Cette commande ne peut plus être confirmée : la date de retrait choisie est trop proche ou passée, ou un des miels n'est plus disponible. Refaites votre commande.",
+        "Cette commande ne peut plus être confirmée : la date de retrait choisie est trop proche, passée ou fermée, ou un des miels n'est plus disponible. Refaites votre commande.",
 };
 
 export default async function ConfirmerPage({ searchParams }: Props) {

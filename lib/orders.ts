@@ -1,12 +1,15 @@
 import { containsLink } from "@/lib/antiSpam";
 import { products as catalog, type Product } from "@/lib/data/products";
+import { pickupPoints, pickupSettings, pickupSlots, upcomingPickupDates, type PickupPoint } from "@/lib/data/pickup";
 import {
-    pickupPoints,
-    pickupSettings,
-    pickupSlots,
-    upcomingPickupDates,
-    type PickupPoint,
-} from "@/lib/data/pickup";
+    NO_RESTRICTIONS,
+    isClosed,
+    isSlotFull,
+    pickupCalendar,
+    stockFor,
+    withStock,
+    type Availability,
+} from "@/lib/availability";
 
 /**
  * Libellé du bouton qui valide la commande, sur la page de confirmation. La loi
@@ -77,6 +80,8 @@ export interface ValidationContext {
     products?: Product[];
     points?: PickupPoint[];
     settings?: typeof pickupSettings;
+    /** Dates fermées, créneaux pris et stock réel (par défaut : aucune restriction). */
+    availability?: Availability;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,9 +96,12 @@ function roundCents(amount: number): number {
     return Math.round(amount * 100) / 100;
 }
 
-/** Produits que l'on peut commander. */
-export function orderableProducts(products: Product[] = catalog): Product[] {
-    return products.filter((product) => product.inStock);
+/** Produits que l'on peut commander, avec leur stock réel. */
+export function orderableProducts(
+    products: Product[] = catalog,
+    availability: Availability = NO_RESTRICTIONS
+): Product[] {
+    return products.map((product) => withStock(product, availability)).filter((product) => product.inStock);
 }
 
 /**
@@ -107,6 +115,7 @@ export function validateOrder(
         products = catalog,
         points = pickupPoints,
         settings = pickupSettings,
+        availability = NO_RESTRICTIONS,
     }: ValidationContext = {}
 ): OrderValidation {
     if (text(form, ORDER_FIELDS.honeypot)) {
@@ -116,7 +125,7 @@ export function validateOrder(
     const errors: OrderErrors = {};
 
     const lines: OrderLine[] = [];
-    for (const product of orderableProducts(products)) {
+    for (const product of products.filter((candidate) => candidate.inStock)) {
         const raw = text(form, `${ORDER_FIELDS.quantityPrefix}${product.slug}`);
         if (!raw) continue;
         const quantity = Number(raw);
@@ -125,6 +134,14 @@ export function validateOrder(
             continue;
         }
         if (quantity === 0) continue;
+        const remaining = stockFor(availability, product.slug);
+        if (remaining !== undefined && quantity > remaining) {
+            errors.items =
+                remaining === 0
+                    ? `Le ${product.name} est épuisé : retirez-le de votre commande.`
+                    : `Il ne reste que ${remaining} pot${remaining > 1 ? "s" : ""} de ${product.name}.`;
+            continue;
+        }
         lines.push({
             slug: product.slug,
             name: product.name,
@@ -145,11 +162,13 @@ export function validateOrder(
     if (!point) {
         errors.pickupPoint = "Choisissez un point de retrait.";
     } else {
-        if (!upcomingPickupDates(point, now, settings).includes(date)) {
+        if (!pickupCalendar(point, availability, now, settings).dates.includes(date)) {
             errors.pickupDate = "Choisissez une date de retrait parmi celles proposées.";
         }
         if (!pickupSlots(point).includes(slot)) {
             errors.pickupSlot = "Choisissez un créneau de retrait.";
+        } else if (!errors.pickupDate && isSlotFull(availability, point.id, date, slot, settings)) {
+            errors.pickupSlot = "Ce créneau est complet : choisissez-en un autre.";
         }
     }
 
@@ -196,7 +215,9 @@ export function validateOrder(
 
 /**
  * Vrai si la commande peut encore être confirmée : la date de retrait respecte
- * toujours le délai minimum, le marché existe encore et chaque miel est en stock.
+ * toujours le délai minimum et n'est pas fermée, le marché existe encore et
+ * chaque miel est au catalogue. La place dans le créneau et le stock réel sont
+ * vérifiés au moment même de la confirmation, dans la base.
  */
 export function isStillAvailable(
     order: Pick<Order, "lines" | "pickup">,
@@ -205,12 +226,14 @@ export function isStillAvailable(
         products = catalog,
         points = pickupPoints,
         settings = pickupSettings,
+        availability = NO_RESTRICTIONS,
     }: ValidationContext = {}
 ): boolean {
     const point = points.find((candidate) => candidate.id === order.pickup.point.id);
     if (!point || !upcomingPickupDates(point, now, settings).includes(order.pickup.date)) return false;
+    if (isClosed(availability, point.id, order.pickup.date)) return false;
     if (!pickupSlots(point).includes(order.pickup.slot)) return false;
-    const available = new Set(orderableProducts(products).map((product) => product.slug));
+    const available = new Set(products.filter((product) => product.inStock).map((product) => product.slug));
     return order.lines.every((line) => available.has(line.slug));
 }
 

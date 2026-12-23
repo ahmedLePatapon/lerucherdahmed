@@ -6,18 +6,24 @@ import type { OrderStore } from "@/lib/orderStore/types";
 const NOW = new Date("2026-12-23T09:00:00Z");
 const HOUR = 3_600_000;
 
-/** Commande d'exemple, avec une référence, un e-mail et un jeton uniques (la base n'est pas vidée entre les tests). */
-export function sampleOrder() {
+/**
+ * Commande d'exemple. La base de test n'est pas vidée entre les tests : la
+ * référence, l'e-mail, le jeton, le marché et les miels sont uniques à chaque
+ * appel, pour que les créneaux et les stocks d'un test n'en gênent pas un autre.
+ */
+export function sampleOrder(shared: { pointId?: string; slugs?: [string, string] } = {}) {
     const unique = randomUUID().replace(/-/g, "").toUpperCase();
+    const digits = String(parseInt(unique.slice(0, 8), 16) % 1_000_000).padStart(6, "0");
+    const [chataignier, acacia] = shared.slugs ?? [`chataignier-${unique}`, `acacia-${unique}`];
     const order: Order = {
-        reference: `RA-261223-${unique.slice(0, 4)}`,
+        reference: `RA-${digits}-${unique.slice(8, 12)}`,
         lines: [
-            { slug: "miel-chataignier", name: "Miel de Châtaignier", weight: "500g", unitPrice: 11.1, quantity: 1, total: 11.1 },
-            { slug: "miel-acacia", name: "Miel d'Acacia", weight: "500g", unitPrice: 14, quantity: 2, total: 28 },
+            { slug: chataignier, name: "Miel de Châtaignier", weight: "500g", unitPrice: 11.1, quantity: 1, total: 11.1 },
+            { slug: acacia, name: "Miel d'Acacia", weight: "500g", unitPrice: 14, quantity: 2, total: 28 },
         ],
         total: 39.1,
         pickup: {
-            point: { id: "marche-1", name: "Marché du samedi", address: "Place du marché, 16330 Village" },
+            point: { id: shared.pointId ?? `marche-${unique}`, name: "Marché du samedi", address: "Place du marché, 16330 Village" },
             date: "2026-12-26",
             slot: "09:00-09:30",
         },
@@ -31,8 +37,13 @@ export function sampleOrder() {
     return { order, tokenHash: `hash-${unique}`, ipHash: `ip-${unique}` };
 }
 
-async function savePending(store: OrderStore, now = NOW, expiresInMs = 24 * HOUR) {
-    const sample = sampleOrder();
+async function savePending(
+    store: OrderStore,
+    now = NOW,
+    expiresInMs = 24 * HOUR,
+    shared: Parameters<typeof sampleOrder>[0] = {}
+) {
+    const sample = sampleOrder(shared);
     await store.createPendingOrder({
         order: sample.order,
         tokenHash: sample.tokenHash,
@@ -52,7 +63,7 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
 
             const stored = await store.findByToken(tokenHash);
             expect(stored).toMatchObject({ ...order, status: "en_attente", confirmedAt: null });
-            expect(stored?.lines.map((line) => line.slug)).toEqual(["miel-chataignier", "miel-acacia"]);
+            expect(stored?.lines.map((line) => line.name)).toEqual(["Miel de Châtaignier", "Miel d'Acacia"]);
             expect(stored?.createdAt).toEqual(NOW);
             expect(stored?.tokenExpiresAt).toEqual(new Date(NOW.getTime() + 24 * HOUR));
             expect(await store.findByToken("lien-inconnu")).toBeNull();
@@ -71,7 +82,7 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             const { tokenHash, order } = await savePending(store);
             const later = new Date(NOW.getTime() + HOUR);
 
-            const results = await Promise.all(Array.from({ length: 5 }, () => store.confirm(tokenHash, later)));
+            const results = await Promise.all(Array.from({ length: 5 }, () => store.confirm(tokenHash, later, 10)));
             expect(results.filter((result) => result.kind === "confirmed")).toHaveLength(1);
             expect(results.filter((result) => result.kind === "already")).toHaveLength(4);
 
@@ -89,9 +100,9 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             const store = makeStore();
             const { tokenHash } = await savePending(store, NOW, HOUR);
 
-            expect(await store.confirm(tokenHash, new Date(NOW.getTime() + 2 * HOUR))).toEqual({ kind: "expired" });
+            expect(await store.confirm(tokenHash, new Date(NOW.getTime() + 2 * HOUR), 10)).toEqual({ kind: "expired" });
             expect((await store.findByToken(tokenHash))?.status).toBe("en_attente");
-            expect(await store.confirm("lien-inconnu", NOW)).toEqual({ kind: "invalid" });
+            expect(await store.confirm("lien-inconnu", NOW, 10)).toEqual({ kind: "invalid" });
         });
 
         it("compte les demandes récentes par adresse IP et par e-mail", async () => {
@@ -117,6 +128,94 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
                 byIp: 0,
                 byEmail: 0,
             });
+        });
+        it("refuse une commande quand le créneau est complet", async () => {
+            const store = makeStore();
+            const first = await savePending(store);
+            const pointId = first.order.pickup.point.id;
+            const second = await savePending(store, NOW, 24 * HOUR, { pointId });
+            const later = new Date(NOW.getTime() + HOUR);
+
+            expect((await store.confirm(first.tokenHash, later, 1)).kind).toBe("confirmed");
+            expect(await store.confirm(second.tokenHash, later, 1)).toEqual({ kind: "full" });
+
+            // Une capacité propre au marché remplace la valeur par défaut.
+            await store.setSlotCapacity(pointId, 2);
+            expect((await store.confirm(second.tokenHash, later, 1)).kind).toBe("confirmed");
+        });
+
+        it("refuse une commande quand le marché est fermé ce jour-là", async () => {
+            const store = makeStore();
+            const { order, tokenHash } = await savePending(store);
+            const later = new Date(NOW.getTime() + HOUR);
+
+            await store.addClosure({ pointId: order.pickup.point.id, date: order.pickup.date, reason: "Congés" });
+            expect(await store.confirm(tokenHash, later, 10)).toEqual({ kind: "closed" });
+            await store.removeClosure(order.pickup.point.id, order.pickup.date);
+            expect((await store.confirm(tokenHash, later, 10)).kind).toBe("confirmed");
+        });
+
+        it("décompte le stock suivi et refuse quand il manque des pots", async () => {
+            const store = makeStore();
+            const first = await savePending(store);
+            const [chataignier, acacia] = first.order.lines.map((line) => line.slug) as [string, string];
+            const later = new Date(NOW.getTime() + HOUR);
+            // Châtaignier suivi (3 pots), acacia non suivi.
+            await store.setStock(chataignier, 3);
+
+            expect((await store.confirm(first.tokenHash, later, 10)).kind).toBe("confirmed");
+            expect((await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" })).stock[chataignier]).toBe(2);
+            expect((await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" })).stock[acacia]).toBeUndefined();
+
+            await store.setStock(chataignier, 0);
+            const second = await savePending(store, NOW, 24 * HOUR, { slugs: [chataignier, acacia] });
+            expect(await store.confirm(second.tokenHash, later, 10)).toEqual({ kind: "sold_out" });
+            expect((await store.findByToken(second.tokenHash))?.status).toBe("en_attente");
+        });
+
+        it("ne vend pas deux fois le dernier pot, même en cas de confirmations simultanées", async () => {
+            const store = makeStore();
+            const first = await savePending(store);
+            const slugs = first.order.lines.map((line) => line.slug) as [string, string];
+            const second = await savePending(store, NOW, 24 * HOUR, { slugs });
+            // Juste assez pour une commande (1 châtaignier + 2 acacias).
+            await store.setStock(slugs[0], 1);
+            await store.setStock(slugs[1], 2);
+            const later = new Date(NOW.getTime() + HOUR);
+
+            const results = await Promise.all([
+                store.confirm(first.tokenHash, later, 10),
+                store.confirm(second.tokenHash, later, 10),
+            ]);
+            expect(results.map((result) => result.kind).sort()).toEqual(["confirmed", "sold_out"]);
+            const { stock } = await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" });
+            expect([stock[slugs[0]], stock[slugs[1]]]).toEqual([0, 0]);
+        });
+
+        it("donne les dates fermées, les créneaux pris, le stock et les capacités", async () => {
+            const store = makeStore();
+            const { order, tokenHash } = await savePending(store);
+            const pointId = order.pickup.point.id;
+            await store.confirm(tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            await savePending(store, NOW, 24 * HOUR, { pointId }); // en attente : ne compte pas
+            await store.addClosure({ pointId, date: "2027-01-02" });
+            await store.addClosure({ pointId, date: "2027-06-05" }); // hors période
+            await store.setSlotCapacity(pointId, 6);
+            await store.setStock(order.lines[0].slug, 7);
+
+            const availability = await store.getAvailability({ from: "2026-12-20", to: "2027-01-31" });
+            expect(availability.booked[`${pointId}|2026-12-26|09:00-09:30`]).toBe(1);
+            expect(availability.closures.filter((closure) => closure.pointId === pointId)).toEqual([
+                { pointId, date: "2027-01-02" },
+            ]);
+            expect(availability.capacity[pointId]).toBe(6);
+            expect(availability.stock[order.lines[0].slug]).toBe(7);
+
+            await store.setStock(order.lines[0].slug, null);
+            await store.setSlotCapacity(pointId, null);
+            const after = await store.getAvailability({ from: "2026-12-20", to: "2027-01-31" });
+            expect(after.stock[order.lines[0].slug]).toBeUndefined();
+            expect(after.capacity[pointId]).toBeUndefined();
         });
     });
 }

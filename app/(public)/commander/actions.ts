@@ -19,7 +19,8 @@ import {
     sendEmail,
     verificationEmail,
 } from "@/lib/orderEmail";
-import { getOrderStore, ipHashSecret } from "@/lib/orderStore";
+import { pickupSettings } from "@/lib/data/pickup";
+import { getOrderStore, ipHashSecret, loadAvailability } from "@/lib/orderStore";
 import { CONFIRMATION_PATH, CONFIRMATION_TTL_MS, createConfirmationToken, hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState } from "@/lib/orderStore/types";
 import { SITE_URL } from "@/lib/seo";
@@ -42,6 +43,14 @@ export type ConfirmState =
 
 const REJECTED = "Votre commande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.";
 const UNAVAILABLE = `Les commandes en ligne sont momentanément indisponibles. Appelez-nous au ${contactInfo.phone}.`;
+const CONFIRM_ERRORS = {
+    expired: "Ce lien de confirmation a expiré. Refaites votre commande.",
+    invalid: "Ce lien de confirmation n'est plus valable. Refaites votre commande.",
+    closed: "Le marché choisi est finalement fermé ce jour-là. Refaites votre commande pour une autre date.",
+    full: "Le créneau choisi vient d'être complété. Refaites votre commande en choisissant un autre créneau.",
+    sold_out:
+        "Un des miels de votre commande vient d'être épuisé ou n'est plus disponible en quantité suffisante. Refaites votre commande.",
+} as const;
 const NO_LONGER_AVAILABLE =
     "Cette commande ne peut plus être confirmée : la date de retrait ou un des miels n'est plus disponible. Refaites votre commande.";
 
@@ -54,7 +63,7 @@ export async function requestOrder(_previous: OrderState, formData: FormData): P
     const ip = clientIp(await headers());
 
     // Robots : champ piège rempli ou formulaire envoyé en moins de 3 secondes.
-    const result = validateOrder(formData, { now });
+    const result = validateOrder(formData, { now, availability: await loadAvailability(now) });
     if (!result.ok && result.spam) {
         console.warn(`[commande] champ piège rempli, envoi ignoré (IP ${ip})`);
         return { status: "error", message: REJECTED };
@@ -147,10 +156,14 @@ export async function confirmOrder(_previous: ConfirmState, formData: FormData):
     try {
         // Vérifie d'abord que la date de retrait et les miels sont toujours disponibles.
         const pending = await store.findByToken(tokenHash);
-        if (pending && tokenState(pending, now) === "pending" && !isStillAvailable(pending, { now })) {
+        if (
+            pending &&
+            tokenState(pending, now) === "pending" &&
+            !isStillAvailable(pending, { now, availability: await loadAvailability(now) })
+        ) {
             return { status: "error", message: NO_LONGER_AVAILABLE };
         }
-        result = await store.confirm(tokenHash, now);
+        result = await store.confirm(tokenHash, now, pickupSettings.maxOrdersPerSlot);
     } catch (error) {
         console.error("[commande] confirmation impossible", error);
         return { status: "error", message: UNAVAILABLE };
@@ -160,7 +173,7 @@ export async function confirmOrder(_previous: ConfirmState, formData: FormData):
         return { status: "confirmed", reference: result.order.reference, alreadyConfirmed: true };
     }
     if (result.kind !== "confirmed") {
-        return { status: "error", message: "Ce lien de confirmation n'est plus valable. Refaites votre commande." };
+        return { status: "error", message: CONFIRM_ERRORS[result.kind] };
     }
 
     const { order } = result;

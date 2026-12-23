@@ -20,19 +20,27 @@ interface OrderProduct {
     weight: string;
     price: number;
     image: string;
+    /** Quantité maximale commandable (limite par commande ou stock restant). */
+    maxQuantity: number;
+    /** Pots restants, si le stock de ce miel est suivi. */
+    remaining?: number;
 }
+
+/** En dessous de ce nombre de pots restants, on prévient le visiteur. */
+const LOW_STOCK = 5;
 
 export interface PickupOption {
     point: PickupPoint;
     dates: string[];
     slots: string[];
+    /** Créneaux complets, par date. */
+    fullSlots: Record<string, string[]>;
 }
 
 interface OrderFormProps {
     products: OrderProduct[];
     pickupOptions: PickupOption[];
     paymentMethods: string[];
-    maxQuantity: number;
     preselectedSlug?: string;
     /** Clé publique Cloudflare Turnstile ; sans clé, pas de captcha. */
     turnstileSiteKey?: string;
@@ -53,7 +61,6 @@ export function OrderForm({
     products,
     pickupOptions,
     paymentMethods,
-    maxQuantity,
     preselectedSlug,
     turnstileSiteKey,
 }: OrderFormProps) {
@@ -85,7 +92,10 @@ export function OrderForm({
         confirmationRef.current?.focus();
     }, [state.status]);
 
+    const fullSlots = (selectedOption && date && selectedOption.fullSlots[date]) || [];
+
     const setQuantity = (slug: string, value: number) => {
+        const maxQuantity = products.find((product) => product.slug === slug)?.maxQuantity ?? 0;
         const clamped = Math.max(0, Math.min(maxQuantity, Number.isFinite(value) ? Math.trunc(value) : 0));
         setQuantities((current) => ({ ...current, [slug]: clamped }));
     };
@@ -171,6 +181,11 @@ export function OrderForm({
                                         <p className="text-sm text-text-muted">
                                             Pot de {product.weight} · {formatPrice(product.price)}
                                         </p>
+                                        {product.remaining !== undefined && product.remaining <= LOW_STOCK && (
+                                            <p className="text-sm font-semibold text-primary-ink">
+                                                Plus que {product.remaining} pot{product.remaining > 1 ? "s" : ""}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="flex items-center gap-1">
                                         <button
@@ -188,7 +203,7 @@ export function OrderForm({
                                             type="number"
                                             inputMode="numeric"
                                             min={0}
-                                            max={maxQuantity}
+                                            max={product.maxQuantity}
                                             value={quantity}
                                             onChange={(event) => setQuantity(product.slug, event.target.valueAsNumber)}
                                             className="w-14 h-9 rounded-lg border border-border-light text-center focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
@@ -196,7 +211,7 @@ export function OrderForm({
                                         <button
                                             type="button"
                                             onClick={() => setQuantity(product.slug, quantity + 1)}
-                                            disabled={quantity >= maxQuantity}
+                                            disabled={quantity >= product.maxQuantity}
                                             className="size-9 inline-flex items-center justify-center rounded-lg border border-border-light hover:border-primary disabled:opacity-40"
                                             aria-label={`Ajouter un pot de ${product.name}`}
                                         >
@@ -272,7 +287,12 @@ export function OrderForm({
                                     id="order-date"
                                     name={ORDER_FIELDS.pickupDate}
                                     value={date}
-                                    onChange={(event) => setDate(event.target.value)}
+                                    onChange={(event) => {
+                                        const next = event.target.value;
+                                        setDate(next);
+                                        // Le créneau choisi peut être complet à la nouvelle date.
+                                        if (selectedOption.fullSlots[next]?.includes(slot)) setSlot("");
+                                    }}
                                     required
                                     aria-invalid={Boolean(errors.pickupDate)}
                                     aria-describedby={errors.pickupDate ? "order-date-error" : undefined}
@@ -302,11 +322,15 @@ export function OrderForm({
                                     className="w-full h-12 rounded-lg border border-border-light bg-white px-4 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                                 >
                                     <option value="">Choisir un créneau</option>
-                                    {selectedOption.slots.map((value) => (
-                                        <option key={value} value={value}>
-                                            {formatSlot(value)}
-                                        </option>
-                                    ))}
+                                    {selectedOption.slots.map((value) => {
+                                        const full = fullSlots.includes(value);
+                                        return (
+                                            <option key={value} value={value} disabled={full}>
+                                                {formatSlot(value)}
+                                                {full ? " (complet)" : ""}
+                                            </option>
+                                        );
+                                    })}
                                 </select>
                                 <FieldError id="order-slot-error" message={errors.pickupSlot} />
                             </div>

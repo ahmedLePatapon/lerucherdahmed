@@ -15,7 +15,10 @@ async function choosePickup(page: Page) {
     await page.getByRole("radio").first().check();
     const date = page.getByLabel("Date de retrait");
     await date.selectOption({ index: 1 });
-    await page.getByLabel("Créneau").selectOption({ index: 1 });
+    // Premier créneau encore libre (avec une base réelle, certains peuvent être complets).
+    const slot = page.getByLabel("Créneau");
+    const free = await slot.locator("option:not([disabled])").nth(1).getAttribute("value");
+    await slot.selectOption(free!);
 }
 
 async function fillCustomer(page: Page) {

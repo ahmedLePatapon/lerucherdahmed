@@ -27,6 +27,16 @@ export default defineConfig({
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
-        env: { ORDER_EMAIL_DRY_RUN: "1", NEXT_TELEMETRY_DISABLED: "1" },
+        env: {
+            ORDER_EMAIL_DRY_RUN: "1",
+            NEXT_TELEMETRY_DISABLED: "1",
+            // Avec un Supabase local (npm run test:e2e:db), le site enregistre les commandes dans la base.
+            ...(process.env.SUPABASE_TEST_URL && process.env.SUPABASE_TEST_SECRET_KEY
+                ? {
+                      NEXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_TEST_URL,
+                      SUPABASE_SECRET_KEY: process.env.SUPABASE_TEST_SECRET_KEY,
+                  }
+                : {}),
+        },
     },
 });

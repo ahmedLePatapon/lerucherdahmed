@@ -58,6 +58,8 @@ export const pickupSettings = {
     closedDates: [] as string[],
     /** Nombre maximum de pots par miel et par commande. */
     maxQuantityPerProduct: 12,
+    /** Nombre maximum de commandes par créneau, sauf réglage différent pour un marché. */
+    maxOrdersPerSlot: 4,
 };
 
 const TIME_ZONE = "Europe/Paris";

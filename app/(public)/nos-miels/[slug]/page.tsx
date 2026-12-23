@@ -1,7 +1,9 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/sections/PageHeader";
+import { withStock } from "@/lib/availability";
 import { getProductBySlug, products } from "@/lib/data/products";
+import { loadAvailability } from "@/lib/orderStore";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -11,6 +13,9 @@ import ProductTabs from "@/components/product/ProductTabs";
 import { ProductsGrid } from "@/components/sections/ProductsGrid";
 
 type Params = { params: Promise<{ slug: string }> };
+
+// Stock réel relu au plus toutes les minutes.
+export const revalidate = 60;
 
 export function generateStaticParams() {
     return products.map((product) => ({ slug: product.slug }));
@@ -34,9 +39,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Params) {
     const { slug } = await params;
-    const product = getProductBySlug(slug);
+    const catalogProduct = getProductBySlug(slug);
 
-    if (!product) notFound();
+    if (!catalogProduct) notFound();
+    const product = withStock(catalogProduct, await loadAvailability());
 
 
     const images = product.image ? [product.image] : [];

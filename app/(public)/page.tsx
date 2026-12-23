@@ -18,6 +18,9 @@ export const metadata: Metadata = pageMetadata({
   path: "/",
 });
 
+// La sélection de miels affiche le stock réel, relu au plus toutes les minutes.
+export const revalidate = 60;
+
 export default function HomePage() {
   return (
     <>

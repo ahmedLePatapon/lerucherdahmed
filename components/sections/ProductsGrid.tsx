@@ -1,6 +1,6 @@
 import { ProductCard } from "@/components/cards/ProductCard";
 import { Button } from "@/components/ui/Button";
-import { featuredProducts } from "@/lib/data/products";
+import { catalogWithStock } from "@/lib/orderStore";
 
 interface ProductsGridProps {
     title?: string;
@@ -9,13 +9,13 @@ interface ProductsGridProps {
     limit?: number;
 }
 
-export function ProductsGrid({
+export async function ProductsGrid({
     title = "Découvrez nos miels d'exception",
     subtitle = "Chaque pot raconte l'histoire d'une saison et d'une floraison unique.",
     showViewAll = true,
     limit = 3,
 }: ProductsGridProps) {
-    const productsToShow = featuredProducts.slice(0, limit);
+    const productsToShow = (await catalogWithStock()).filter((product) => product.featured).slice(0, limit);
 
     return (
         <section className="py-24 bg-background-light relative overflow-hidden font-medium">

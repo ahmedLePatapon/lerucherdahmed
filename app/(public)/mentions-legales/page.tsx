@@ -4,6 +4,8 @@ import { HeroSectionP } from "@/components/sections/HeroSectionP";
 import { TableOfContents } from "@/components/sections/TableOfContents";
 import { Accordion, AccordionItem } from "@/components/ui/Accordion";
 import { IdCard, Mail } from "lucide-react";
+import { contactInfo } from "@/lib/data/contact";
+import { sellerInfo } from "@/lib/data/sales";
 
 export const metadata: Metadata = pageMetadata({
     title: "Mentions légales",
@@ -26,7 +28,7 @@ const itemsAccordion = [
         title: "Hébergement du site",
         id: "hebergement",
         content:
-            `Le site Le Rucher d'Ahmed est hébergé par :<ul class="list-disc pl-5 mt-2"><li><strong>Hébergeur :</strong> OVH SAS</li><li><strong>Adresse :</strong> 2 rue Kellermann - 59100 Roubaix - France</li><li><strong>Site web :</strong> www.ovh.com</li></ul>`,
+            `Le site Le Rucher d'Ahmed est hébergé par :<ul class="list-disc pl-5 mt-2"><li><strong>Hébergeur :</strong> Vercel Inc.</li><li><strong>Adresse :</strong> 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis</li><li><strong>Site web :</strong> vercel.com</li></ul>`,
         open: true,
     },
     {
@@ -41,18 +43,16 @@ const itemsAccordion = [
         title: "Données Personnelles (RGPD)",
         id: "rights",
         content:
-            `En France, les données personnelles sont notamment protégées par la loi n° 78-87 du 6 janvier 1978, la loi n° 2004-801 du 6 août 2004, l'article L. 226-13 du Code pénal et la Directive Européenne du 24 octobre 1995.
+            `Le Rucher d'Ahmed ne collecte des données personnelles que pour répondre à vos messages (formulaire de contact) et pour traiter vos commandes. Ces traitements respectent le Règlement général sur la protection des données (RGPD) et la loi Informatique et Libertés du 6 janvier 1978.
             <br><br>
-            A l'occasion de l'utilisation du site Le Rucher d'Ahmed, peuvent êtres recueillies : l'URL des liens par l'intermédiaire desquels l'utilisateur a accédé au site, le fournisseur d'accès de l'utilisateur, l'adresse de protocole Internet (IP) de l'utilisateur.
-            <br><br>
-            En tout état de cause Le Rucher d'Ahmed ne collecte des informations personnelles relatives à l'utilisateur que pour le besoin de certains services proposés par le site (formulaire de contact, commande). L'utilisateur fournit ces informations en toute connaissance de cause, notamment lorsqu'il procède par lui-même à leur saisie.`,
+            Les données collectées, leur durée de conservation, leurs destinataires et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL) sont détaillés dans notre <a class="underline" href="/politique-de-confidentialite">politique de confidentialité</a>.`,
     },
     {
         icon: "cookie",
         title: "Cookies & Traceurs",
         id: "cookies",
         content:
-            "La navigation sur le site Le Rucher d'Ahmed est susceptible de provoquer l'installation de cookie(s) sur l'ordinateur de l'utilisateur. Un cookie est un fichier de petite taille, qui ne permet pas l'identification de l'utilisateur, mais qui enregistre des informations relatives à la navigation d'un ordinateur sur un site. Les données ainsi obtenues visent à faciliter la navigation ultérieure sur le site, et ont également vocation à permettre diverses mesures de fréquentation.",
+            `Le site Le Rucher d'Ahmed ne dépose aucun cookie publicitaire. La fréquentation est mesurée sans cookie (Vercel Web Analytics), et la carte des marchés ne se charge qu'avec votre accord. Le détail et le réglage de vos préférences se trouvent dans notre <a class="underline" href="/politique-de-confidentialite#cookies">politique de confidentialité</a>.`,
     },
 ] as AccordionItem[];
 
@@ -70,7 +70,7 @@ export default function MentionsLegalesPage() {
                             <HeroSectionP
                                 title="Mentions Légales"
                                 description=""
-                                date="Octobre 2023"
+                                date="Décembre 2026"
                             />
                             {/* Intro */}
                             <section>
@@ -89,28 +89,30 @@ export default function MentionsLegalesPage() {
                                 <dl className="divide-y divide-border-light">
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Raison Sociale</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">Le Rucher d&apos;Ahmed</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">{sellerInfo.name}</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Statut Juridique</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">Auto-entrepreneur (Micro-entreprise)</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">{sellerInfo.legalForm}</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Responsable de publication</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">Ahmed Benali</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">{sellerInfo.owner}</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Siège Social</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">123 Route des Abeilles, 13000 Marseille, France</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">{sellerInfo.address}</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Numéro SIRET</dt>
-                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">123 456 789 00012</dd>
+                                        <dd className="text-text-main-light dark:text-text-main-dark font-medium">{sellerInfo.siret}</dd>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-[30%_1fr] p-5 gap-y-1">
                                         <dt className="text-text-secondary-light dark:text-text-secondary-dark font-medium text-sm">Contact</dt>
                                         <dd className="text-text-main-light dark:text-text-main-dark font-medium">
-                                            <a className="underline decoration-primary decoration-2 hover:bg-primary/20 transition-colors" href="mailto:contact@lerucherdahmed.fr">contact@lerucherdahmed.fr</a>
+                                            <a className="underline decoration-primary decoration-2 hover:bg-primary/20 transition-colors" href={`mailto:${contactInfo.email}`}>{contactInfo.email}</a>
+                                            <br />
+                                            <a className="underline decoration-primary decoration-2 hover:bg-primary/20 transition-colors" href={`tel:${contactInfo.phone.replace(/\s/g, "")}`}>{contactInfo.phone}</a>
                                         </dd>
                                     </div>
                                 </dl>
@@ -124,7 +126,7 @@ export default function MentionsLegalesPage() {
                                 <p className="text-text-secondary-light dark:text-text-secondary-dark mb-4">
                                     Vous avez une question spécifique concernant nos mentions légales ?
                                 </p>
-                                <a className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-[#ffc400] text-black font-bold rounded-lg transition-colors shadow-sm" href="mailto:contact@lerucherdahmed.fr">
+                                <a className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-[#ffc400] text-black font-bold rounded-lg transition-colors shadow-sm" href={`mailto:${contactInfo.email}`}>
                                     <Mail className="text-black" size={20} />
                                     Nous contacter
                                 </a>

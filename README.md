@@ -20,7 +20,7 @@ Application web Next.js présentant notre exploitation apicole, nos miels artisa
 - **Framework** : [Next.js 16](https://nextjs.org/) (App Router)
 - **Language** : TypeScript
 - **Styling** : [Tailwind CSS v4](https://tailwindcss.com/)
-- **UI Components** : 
+- **UI Components** :
   - Lucide React (icônes)
   - clsx & tailwind-merge (gestion des classes)
 - **React** : Version 19.2.3
@@ -28,6 +28,7 @@ Application web Next.js présentant notre exploitation apicole, nos miels artisa
 ## 🚀 Installation et démarrage
 
 ### Prérequis
+
 - Node.js 20+
 - npm, yarn, pnpm ou bun
 
@@ -87,6 +88,7 @@ lerucherdahmed/
 ## 🎨 Design
 
 Le design utilise une palette de couleurs naturelles et chaleureuses :
+
 - **Primaire** : Tons ambrés (miel)
 - **Secondaire** : Turquoise doux
 - **Typographie** : Plus Jakarta Sans (corps) et Playfair Display (titres)
@@ -101,7 +103,6 @@ Les prototypes HTML statiques sont disponibles dans le dossier `/design`.
 - `/notre-apiculture` - Nos méthodes et pratiques
 - `/a-propos` - Notre histoire
 - `/contact` - Nous contacter
-- `/admin` - Interface d'administration (protégée)
 
 ## 🔧 Scripts disponibles
 

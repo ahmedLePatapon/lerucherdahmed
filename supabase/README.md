@@ -31,6 +31,14 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 En local (`npm run db:start`), les e-mails de connexion arrivent dans Mailpit : http://127.0.0.1:54324.
 
+### Catalogue et photos (`/admin/produits`)
+
+La migration « catalogue » recopie dans la base les miels de `lib/data/products.ts`. Ensuite, le catalogue se modifie depuis l'administration : ce fichier ne sert plus que sans base de données (développement, tests).
+
+Les photos envoyées vont dans le dossier (bucket) public `produits` de Supabase Storage, créé par la même migration : 4 Mo au plus, en JPEG, PNG ou WebP. Seul le serveur peut y écrire, avec la clé secrète. Le navigateur réduit chaque photo avant l'envoi et retire ses métadonnées (dont la position GPS d'une photo prise au téléphone).
+
+Un miel déjà commandé ne peut pas être supprimé : décocher « Afficher sur le site » le masque.
+
 ### Tâche quotidienne (rappels, récapitulatif, purge)
 
 `vercel.json` programme chaque jour l'appel de `/api/cron/quotidien` vers 17 h UTC, soit vers 18 h à Paris en hiver et 19 h en été. Avec l'offre gratuite de Vercel, l'heure exacte varie dans l'heure. Sur Vercel, renseigner `CRON_SECRET` (par exemple `openssl rand -hex 32`) : Vercel l'envoie à chaque appel, et la route refuse tout appel sans ce secret.

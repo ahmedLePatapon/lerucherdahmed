@@ -3,7 +3,7 @@ import { GET } from "@/app/api/cron/quotidien/route";
 import { runDailyTasks } from "@/lib/dailyTasks";
 import type { EmailMessage, OrderMailConfig } from "@/lib/orderEmail";
 import { MemoryOrderStore } from "@/lib/orderStore/memory";
-import { sampleOrder } from "../support/orderStoreContract";
+import { sampleOrder } from "../support/fixtures";
 
 // Vendredi 25 décembre 2026, 18 h à Paris : les rappels concernent samedi 26.
 const NOW = new Date("2026-12-25T17:00:00Z");

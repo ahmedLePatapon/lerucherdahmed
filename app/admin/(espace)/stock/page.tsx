@@ -3,7 +3,7 @@ import { Notice } from "@/components/admin/Notice";
 import { requireAdmin } from "@/lib/admin/auth";
 import { MAX_STOCK } from "@/lib/admin/forms";
 import { availabilityWindow } from "@/lib/availability";
-import { products } from "@/lib/data/products";
+import type { CatalogProduct } from "@/lib/data/products";
 import { getOrderStore } from "@/lib/orderStore";
 import { updateStock } from "../actions";
 
@@ -17,8 +17,17 @@ export default async function StockPage({ searchParams }: { searchParams: Search
     const params = await searchParams;
 
     let stock: Record<string, number> | null = null;
+    let products: CatalogProduct[] = [];
     try {
-        stock = (await getOrderStore()?.getAvailability(availabilityWindow()))?.stock ?? null;
+        const store = getOrderStore();
+        if (store) {
+            const [availability, catalog] = await Promise.all([
+                store.getAvailability(availabilityWindow()),
+                store.listProducts(),
+            ]);
+            stock = availability.stock;
+            products = catalog;
+        }
     } catch (error) {
         console.error("[admin] lecture du stock", error);
     }
@@ -29,7 +38,7 @@ export default async function StockPage({ searchParams }: { searchParams: Search
             <p className="mb-6 max-w-2xl text-text-muted">
                 Nombre de pots disponibles à la vente en ligne. Chaque commande confirmée les décompte, chaque
                 annulation les rend. Laissez vide pour ne pas suivre le stock d&apos;un miel : il reste alors
-                commandable tant qu&apos;il est « en stock » dans le catalogue.
+                commandable sans limite.
             </p>
             <Notice code={params.notice} />
 
@@ -51,8 +60,8 @@ export default async function StockPage({ searchParams }: { searchParams: Search
                                     <div className="min-w-56 flex-1">
                                         <p className="font-bold">{product.name}</p>
                                         <p className="text-sm text-text-muted">
-                                            {!product.inStock
-                                                ? "Hors stock dans le catalogue : jamais commandable."
+                                            {!product.visible
+                                                ? "Masqué : il n'apparaît pas sur le site."
                                                 : remaining === undefined
                                                   ? "Stock non suivi."
                                                   : remaining === 0

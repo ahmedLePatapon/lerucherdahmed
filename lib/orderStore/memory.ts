@@ -1,5 +1,6 @@
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
+import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import { parisToday, subtractYears } from "@/lib/parisTime";
 import {
     PICKUP_TRANSITIONS,
@@ -7,13 +8,16 @@ import {
     type CancelResult,
     type Closure,
     type ConfirmResult,
+    type DeleteProductResult,
     type OrderFilter,
     type OrderStore,
     type PickupStatus,
     type PurgeResult,
     type PendingOrderInput,
+    type ProductImage,
     type StoredOrder,
 } from "./types";
+import { sortCatalog } from "./catalogOrder";
 
 interface Entry {
     order: StoredOrder;
@@ -31,6 +35,7 @@ export class MemoryOrderStore implements OrderStore {
     private stock = new Map<string, number>();
     private closures = new Map<string, { pointId: string; date: string; reason: string }>();
     private capacity = new Map<string, number>();
+    private products = new Map(seedProducts.map((product) => [product.slug, structuredClone(product)]));
 
     async createPendingOrder({ order, tokenHash, tokenExpiresAt, ipHash, now }: PendingOrderInput): Promise<void> {
         if (this.entries.some((entry) => entry.order.reference === order.reference)) {
@@ -237,4 +242,35 @@ export class MemoryOrderStore implements OrderStore {
         }
         return { deleted: before - this.entries.length, ipCleared, anonymized };
     }
+
+    async listProducts(): Promise<CatalogProduct[]> {
+        return sortCatalog([...this.products.values()].map((product) => structuredClone(product)));
+    }
+
+    async createProduct(product: CatalogProduct): Promise<boolean> {
+        if (this.products.has(product.slug)) return false;
+        this.products.set(product.slug, structuredClone(product));
+        return true;
+    }
+
+    async updateProduct(product: CatalogProduct): Promise<boolean> {
+        if (!this.products.has(product.slug)) return false;
+        this.products.set(product.slug, structuredClone(product));
+        return true;
+    }
+
+    async deleteProduct(slug: string): Promise<DeleteProductResult> {
+        if (!this.products.has(slug)) return "not_found";
+        if (this.entries.some(({ order }) => order.lines.some((line) => line.slug === slug))) return "ordered";
+        this.products.delete(slug);
+        this.stock.delete(slug);
+        return "deleted";
+    }
+
+    /** Sans stockage de fichiers, la photo est gardée dans son adresse (data URL). */
+    async uploadProductImage(_slug: string, { bytes, contentType }: ProductImage): Promise<string> {
+        return `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`;
+    }
+
+    async deleteProductImage(): Promise<void> {}
 }

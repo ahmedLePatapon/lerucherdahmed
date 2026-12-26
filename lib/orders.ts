@@ -1,5 +1,5 @@
 import { containsLink } from "@/lib/antiSpam";
-import { products as catalog, type Product } from "@/lib/data/products";
+import type { Product } from "@/lib/data/products";
 import { pickupPoints, pickupSettings, pickupSlots, upcomingPickupDates, type PickupPoint } from "@/lib/data/pickup";
 import {
     NO_RESTRICTIONS,
@@ -77,7 +77,8 @@ interface FormValues {
 
 export interface ValidationContext {
     now?: Date;
-    products?: Product[];
+    /** Les miels affichés sur le site (voir visibleCatalog). */
+    products: Product[];
     points?: PickupPoint[];
     settings?: typeof pickupSettings;
     /** Dates fermées, créneaux pris et stock réel (par défaut : aucune restriction). */
@@ -98,7 +99,7 @@ function roundCents(amount: number): number {
 
 /** Produits que l'on peut commander, avec leur stock réel. */
 export function orderableProducts(
-    products: Product[] = catalog,
+    products: Product[],
     availability: Availability = NO_RESTRICTIONS
 ): Product[] {
     return products.map((product) => withStock(product, availability)).filter((product) => product.inStock);
@@ -112,11 +113,11 @@ export function validateOrder(
     form: FormValues,
     {
         now = new Date(),
-        products = catalog,
+        products,
         points = pickupPoints,
         settings = pickupSettings,
         availability = NO_RESTRICTIONS,
-    }: ValidationContext = {}
+    }: ValidationContext
 ): OrderValidation {
     if (text(form, ORDER_FIELDS.honeypot)) {
         return { ok: false, errors: {}, spam: true };
@@ -223,11 +224,11 @@ export function isStillAvailable(
     order: Pick<Order, "lines" | "pickup">,
     {
         now = new Date(),
-        products = catalog,
+        products,
         points = pickupPoints,
         settings = pickupSettings,
         availability = NO_RESTRICTIONS,
-    }: ValidationContext = {}
+    }: ValidationContext
 ): boolean {
     const point = points.find((candidate) => candidate.id === order.pickup.point.id);
     if (!point || !upcomingPickupDates(point, now, settings).includes(order.pickup.date)) return false;

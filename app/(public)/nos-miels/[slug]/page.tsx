@@ -2,8 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/sections/PageHeader";
 import { withStock } from "@/lib/availability";
-import { getProductBySlug, products } from "@/lib/data/products";
-import { loadAvailability } from "@/lib/orderStore";
+import { findVisibleProduct, loadAvailability, visibleCatalog } from "@/lib/orderStore";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -14,16 +13,17 @@ import { ProductsGrid } from "@/components/sections/ProductsGrid";
 
 type Params = { params: Promise<{ slug: string }> };
 
-// Stock réel relu au plus toutes les minutes.
+// Stock réel relu au plus toutes les minutes ; un miel ajouté depuis
+// l'administration a sa fiche dès sa première visite.
 export const revalidate = 60;
 
-export function generateStaticParams() {
-    return products.map((product) => ({ slug: product.slug }));
+export async function generateStaticParams() {
+    return (await visibleCatalog()).map((product) => ({ slug: product.slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { slug } = await params;
-    const product = getProductBySlug(slug);
+    const product = await findVisibleProduct(slug);
 
     if (!product) {
         return { title: "Produit introuvable" };
@@ -39,11 +39,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Params) {
     const { slug } = await params;
-    const catalogProduct = getProductBySlug(slug);
+    const catalogProduct = await findVisibleProduct(slug);
 
     if (!catalogProduct) notFound();
     const product = withStock(catalogProduct, await loadAvailability());
-
 
     const images = product.image ? [product.image] : [];
 

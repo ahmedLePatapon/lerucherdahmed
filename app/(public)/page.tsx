@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
+import { catalogWithStock } from "@/lib/orderStore";
 import { localBusinessJsonLd, websiteJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -21,10 +22,10 @@ export const metadata: Metadata = pageMetadata({
 // La sélection de miels affiche le stock réel, relu au plus toutes les minutes.
 export const revalidate = 60;
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
     <>
-      <JsonLd data={localBusinessJsonLd()} />
+      <JsonLd data={localBusinessJsonLd(await catalogWithStock())} />
       <JsonLd data={websiteJsonLd()} />
       <HeroSection
         // badge="Nouvelle récolte disponible"

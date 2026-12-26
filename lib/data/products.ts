@@ -1,29 +1,62 @@
-export interface Product {
-    id: string;
-    name: string;
+export type ProductBadge = "best-seller" | "nouveau" | "douceur" | "intense";
+
+export const BADGE_LABELS: Record<ProductBadge, string> = {
+    "best-seller": "Best-seller",
+    nouveau: "Nouveau",
+    douceur: "Douceur",
+    intense: "Intense",
+};
+
+export const BADGE_VARIANTS: Record<ProductBadge, "primary" | "accent" | "intense"> = {
+    "best-seller": "primary",
+    nouveau: "accent",
+    douceur: "accent",
+    intense: "intense",
+};
+export type ProductSeason = "printemps" | "été" | "automne" | "toutes";
+export type ProductTaste = "doux" | "moyen" | "intense";
+
+/** Un miel tel qu'il est enregistré dans le catalogue. */
+export interface CatalogProduct {
+    /** Adresse de la fiche (/nos-miels/<slug>) : elle ne change plus après la création. */
     slug: string;
+    name: string;
     price: number;
     description: string;
     shortDescription: string;
+    /** Chemin d'une image du site (/images/…) ou adresse d'une photo envoyée. */
     image: string;
-    badge?: "best-seller" | "nouveau" | "douceur" | "intense";
-    rating: number;
+    badge?: ProductBadge;
     weight: string;
     harvest?: string;
     usage?: string;
-    season?: "printemps" | "été" | "automne" | "toutes";
-    taste?: "doux" | "moyen" | "intense";
-    inStock: boolean;
-    featured: boolean;
+    season?: ProductSeason;
+    taste?: ProductTaste;
     specs?: Record<string, string>;
     nutrition?: Record<string, string>;
     apiculteurNote?: string;
+    /** Mis en avant sur l'accueil. */
+    featured: boolean;
+    /** Un miel masqué disparaît du site sans être supprimé. */
+    visible: boolean;
+    /** Ordre d'affichage : le plus petit d'abord. */
+    position: number;
+}
+
+/** Un miel affiché sur le site, avec sa disponibilité. */
+export interface Product extends CatalogProduct {
+    inStock: boolean;
+    /** Pots restants, si le stock est suivi. */
     quantity?: number;
 }
 
-export const products: Product[] = [
+/**
+ * Catalogue de départ : utilisé sans base de données (développement, tests)
+ * et recopié dans Supabase par la migration « catalogue ». Ensuite, le
+ * catalogue se modifie depuis l'administration.
+ */
+export const seedProducts: CatalogProduct[] = [
     {
-        id: "2",
         name: "Miel d'Acacia",
         slug: "miel-acacia",
         price: 14.0,
@@ -33,17 +66,16 @@ export const products: Product[] = [
             "Limpide et liquide, apprécié pour sa grande douceur et son index glycémique modéré.",
         image: "/images/products/miel-acacia.jpg",
         badge: "douceur",
-        rating: 4.8,
         weight: "500g",
         harvest: "Mai",
         usage: "Pour sucrer les thés",
         season: "printemps",
         taste: "doux",
-        inStock: true,
         featured: true,
+        visible: true,
+        position: 10,
     },
     {
-        id: "3",
         name: "Miel de Châtaignier",
         slug: "miel-chataignier",
         price: 11.0,
@@ -53,17 +85,16 @@ export const products: Product[] = [
             "Un miel de caractère, corsé et boisé, parfait pour les amateurs de saveurs puissantes.",
         image: "/images/products/miel-chataignier.jpg",
         badge: "intense",
-        rating: 5.0,
         weight: "500g",
         harvest: "Septembre",
         usage: "Accompagne les fromages",
         season: "automne",
         taste: "intense",
-        inStock: true,
         featured: true,
+        visible: true,
+        position: 20,
     },
     {
-        id: "4",
         name: "Miel de Printemps",
         slug: "miel-printemps",
         price: 12.5,
@@ -73,14 +104,14 @@ export const products: Product[] = [
             "Un miel onctueux récolté en début de saison. Notes florales délicates.",
         image: "/images/products/miel-printemps.jpg",
         badge: "nouveau",
-        rating: 4.7,
         weight: "500g",
         harvest: "Avril",
         usage: "Idéal sur tartines",
         season: "printemps",
         taste: "doux",
-        inStock: true,
         featured: true,
+        visible: true,
+        position: 30,
         specs: {
             "Origine": "Rucher de Charente",
             "Poids net": "500g",
@@ -97,7 +128,6 @@ export const products: Product[] = [
             "Ce miel de printemps est issu des premières floraisons du verger. Il révèle des arômes fruités et une douceur légère, parfait sur des tartines ou dans un yaourt.",
     },
     {
-        id: "5",
         name: "Miel de Colza",
         slug: "miel-colza",
         price: 11.0,
@@ -106,17 +136,16 @@ export const products: Product[] = [
         shortDescription:
             "Un miel blanc à la texture fine, récolté sur les vastes champs dorés.",
         image: "/images/products/miel-colza.jpg",
-        rating: 4.6,
         weight: "500g",
         harvest: "Mai",
         usage: "Cuisine et pâtisserie",
         season: "printemps",
         taste: "doux",
-        inStock: true,
         featured: false,
+        visible: true,
+        position: 40,
     },
     {
-        id: "6",
         name: "Miel Toutes Fleurs",
         slug: "miel-toutes-fleurs",
         price: 13.5,
@@ -125,17 +154,13 @@ export const products: Product[] = [
         shortDescription:
             "Le reflet de la biodiversité locale. Un mélange naturel des nectars de saison.",
         image: "/images/products/miel-fleurs.jpg",
-        rating: 4.8,
         weight: "500g",
         harvest: "Juin",
         usage: "Usage quotidien",
         season: "été",
         taste: "moyen",
-        inStock: true,
         featured: false,
+        visible: true,
+        position: 50,
     },
 ];
-
-export function getProductBySlug(slug: string): Product | undefined {
-    return products.find((p) => p.slug === slug);
-}

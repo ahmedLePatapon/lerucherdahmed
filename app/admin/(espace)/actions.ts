@@ -16,7 +16,6 @@ import {
 } from "@/lib/admin/forms";
 import { isIsoDate } from "@/lib/admin/orders";
 import { pickupPoints } from "@/lib/data/pickup";
-import { products } from "@/lib/data/products";
 import { cancelledOrderEmail, orderMailConfig, sendEmail } from "@/lib/orderEmail";
 import { getOrderStore } from "@/lib/orderStore";
 import type { PickupStatus } from "@/lib/orderStore/types";
@@ -89,13 +88,15 @@ export async function updateStock(formData: FormData): Promise<void> {
     await requireAdmin();
     const slug = field(formData, "slug");
     const quantity = optionalInteger(field(formData, "quantity"), 0, MAX_STOCK);
-    if (!products.some((product) => product.slug === slug) || quantity === undefined) {
-        redirect(withNotice("/admin/stock", "invalide"));
-    }
+    if (quantity === undefined) redirect(withNotice("/admin/stock", "invalide"));
 
     let notice = "stock";
     try {
-        await store().setStock(slug, quantity);
+        if ((await store().listProducts()).some((product) => product.slug === slug)) {
+            await store().setStock(slug, quantity);
+        } else {
+            notice = "invalide";
+        }
     } catch (error) {
         console.error("[admin] stock", error);
         notice = "erreur";

@@ -1,13 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
 import { formatPickupDate, pickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
-import { ADMIN_TEST_EMAIL } from "./testSecrets";
-
-const url = process.env.SUPABASE_TEST_URL;
-const secretKey = process.env.SUPABASE_TEST_SECRET_KEY;
+import {
+    ensureAdminUser,
+    expectAccessible,
+    loginLink,
+    signIn,
+    supabaseTestSecretKey as secretKey,
+    supabaseTestUrl as url,
+} from "./adminSession";
 
 test.describe("administration sans session", () => {
     test("renvoie vers la connexion, sans indexation", async ({ page }) => {
@@ -22,12 +24,6 @@ test.describe("administration sans session", () => {
         expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /admin");
     });
 });
-
-/** Aucune erreur d'accessibilité grave ou critique (WCAG 2.1 AA). */
-async function expectAccessible(page: Page) {
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-    expect(violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
-}
 
 test.describe("administration", () => {
     test.skip(!url || !secretKey, "nécessite un Supabase local (npm run test:e2e:db)");
@@ -65,12 +61,7 @@ test.describe("administration", () => {
         return reference;
     }
 
-    test.beforeAll(async () => {
-        // Le compte existe déjà si les tests ont tourné sur cette base.
-        const admin = createClient(url!, secretKey!, { auth: { persistSession: false, autoRefreshToken: false } });
-        const { error } = await admin.auth.admin.createUser({ email: ADMIN_TEST_EMAIL, email_confirm: true });
-        if (error && !/already/i.test(error.message)) throw error;
-    });
+    test.beforeAll(ensureAdminUser);
 
     test.afterAll(async () => {
         const db = store();
@@ -84,20 +75,7 @@ test.describe("administration", () => {
         await db.setSlotCapacity(saturday.id, null);
     });
 
-    /** Lien de connexion à usage unique, comme celui de l'e-mail, généré par Supabase. */
-    async function loginLink() {
-        const admin = createClient(url!, secretKey!, { auth: { persistSession: false, autoRefreshToken: false } });
-        const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: ADMIN_TEST_EMAIL });
-        if (error || !data.properties) throw error ?? new Error("lien de connexion non généré");
-        return `/admin/connexion/lien?token_hash=${data.properties.hashed_token}&type=magiclink`;
-    }
-
-    test.beforeEach(async ({ page }) => {
-        await page.goto(await loginLink());
-        await page.getByRole("button", { name: "Se connecter à l'administration" }).click();
-        await expect(page).toHaveURL(/\/admin$/);
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Commandes");
-    });
+    test.beforeEach(async ({ page }) => signIn(page));
 
     test("un lien de connexion ne sert qu'une fois", async ({ page, context }) => {
         const link = await loginLink();

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/sections/PageHeader";
 import { MapConsent } from "@/components/sections/MapConsent";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { contactInfo } from "@/lib/data/contact";
+import { visibleCatalog } from "@/lib/orderStore";
 import { localBusinessJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
 
@@ -15,12 +16,12 @@ export const metadata: Metadata = pageMetadata({
     path: "/contact",
 });
 
-export default function ContactPage() {
+export default async function ContactPage() {
     const { phone, email, address } = contactInfo;
 
     return (
         <div className="container mx-auto py-16 px-4">
-            <JsonLd data={localBusinessJsonLd()} />
+            <JsonLd data={localBusinessJsonLd(await visibleCatalog())} />
             <PageHeader title="Contact" description="Nous sommes là pour répondre à vos questions." />
 
             <div className="max-w-7xl mx-auto lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12">

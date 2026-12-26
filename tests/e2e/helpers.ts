@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
-import sitemap from "../../app/sitemap";
+import { seedProducts } from "../../lib/data/products";
+import { sitemapEntries } from "../../lib/sitemap";
 import { SITE_URL } from "../../lib/seo";
 
-/** Chemins de toutes les pages publiques, tirés du sitemap. */
-export const sitePaths: string[] = sitemap().map((entry) => entry.url.replace(SITE_URL, "") || "/");
+/** Chemins de toutes les pages publiques, tirés du sitemap (catalogue de départ). */
+export const sitePaths: string[] = sitemapEntries(seedProducts).map((entry) => entry.url.replace(SITE_URL, "") || "/");
 
 /**
  * Collecte les erreurs JavaScript et les erreurs de console d'une page.

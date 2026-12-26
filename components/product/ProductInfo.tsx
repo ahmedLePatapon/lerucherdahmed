@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import type { Product } from "@/lib/data/products";
+import { BADGE_LABELS, BADGE_VARIANTS, type Product } from "@/lib/data/products";
 
 interface Props {
     product: Product;
@@ -18,21 +17,13 @@ export default function ProductInfo({ product }: Props) {
             <div className="flex items-center justify-between mb-4">
                 <h2 className="text-2xl font-bold">{product.name}</h2>
                 {product.badge && (
-                    <Badge variant={product.badge === "best-seller" ? "primary" : product.badge === "intense" ? "intense" : "accent"}>
-                        {product.badge}
-                    </Badge>
+                    <Badge variant={BADGE_VARIANTS[product.badge]}>{BADGE_LABELS[product.badge]}</Badge>
                 )}
             </div>
 
             <p className="text-text-muted mb-4">{product.shortDescription}</p>
 
-            <div className="flex items-center gap-3 mb-4">
-                <div className="flex items-center text-primary-ink">
-                    <Star size={16} />
-                    <span className="ml-1 font-medium">{product.rating.toFixed(1)}</span>
-                </div>
-                {product.weight && <span className="text-text-muted">• {product.weight}</span>}
-            </div>
+            <p className="text-text-muted mb-4">Pot de {product.weight}</p>
 
             <div className="text-2xl font-bold mb-4">{formattedPrice}</div>
 

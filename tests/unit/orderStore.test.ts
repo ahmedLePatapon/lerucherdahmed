@@ -4,7 +4,8 @@ import { MemoryOrderStore } from "@/lib/orderStore/memory";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
 import { createConfirmationToken, hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState, type StoredOrder } from "@/lib/orderStore/types";
-import { orderStoreContract, sampleOrder } from "../support/orderStoreContract";
+import { sampleOrder } from "../support/fixtures";
+import { orderStoreContract } from "../support/orderStoreContract";
 
 orderStoreContract("mémoire", () => new MemoryOrderStore());
 

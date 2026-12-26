@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { products } from "@/lib/data/products";
+import { seedProducts as products } from "@/lib/data/products";
 import { getAllRencontres } from "@/lib/data/rencontres";
 import { formatAddress, salesTerms } from "@/lib/data/sales";
 
@@ -24,8 +24,8 @@ describe("catalogue", () => {
         }
     });
 
-    it("propose au moins un miel à la commande", () => {
-        expect(products.some((p) => p.inStock)).toBe(true);
+    it("affiche au moins un miel sur le site", () => {
+        expect(products.some((p) => p.visible)).toBe(true);
     });
 });
 

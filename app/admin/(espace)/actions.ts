@@ -51,6 +51,23 @@ export async function updatePickupStatus(formData: FormData): Promise<void> {
     redirect(withNotice(back, notice));
 }
 
+/**
+ * Même changement de statut, depuis la fiche de préparation : pas de
+ * redirection, la page reste où elle est (au marché, sur le téléphone).
+ */
+export async function setPickupStatusInline(id: string, status: PickupStatus): Promise<"ok" | "refused" | "error"> {
+    await requireAdmin();
+    if (!isUuid(id) || !PICKUP_STATUSES.includes(status)) return "error";
+    try {
+        const changed = await store().setPickupStatus(id, status, new Date());
+        refreshSite();
+        return changed ? "ok" : "refused";
+    } catch (error) {
+        console.error("[admin] statut de commande", error);
+        return "error";
+    }
+}
+
 export async function cancelOrder(formData: FormData): Promise<void> {
     await requireAdmin();
     const back = safeAdminPath(formData.get("back"));

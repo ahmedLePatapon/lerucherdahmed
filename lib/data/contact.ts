@@ -29,6 +29,6 @@ export const contactInfo: ContactInfo = {
         facebook: "https://facebook.com/lerucherdahmed",
         instagram: "https://instagram.com/lerucherdahmed",
     },
-    siret: "123 456 789 00000",
+    siret: "945 078 640 00014",
     mapEmbedUrl: "https://www.google.com/maps?q=Cherves-Richemont%2016370&z=11&output=embed",
 };

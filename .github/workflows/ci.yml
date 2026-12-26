@@ -1,8 +1,9 @@
 name: CI
 
+# Une branche est testée par sa pull request ; main l'est à chaque fusion.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 concurrency:

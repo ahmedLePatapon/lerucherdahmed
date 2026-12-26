@@ -1,0 +1,173 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { BOOKED_STATUSES } from "@/lib/availability";
+import { requireAdmin } from "@/lib/admin/auth";
+import { safeAdminPath } from "@/lib/admin/config";
+import {
+    MAX_SLOT_CAPACITY,
+    MAX_STOCK,
+    closureReason,
+    field,
+    isUuid,
+    optionalInteger,
+    withNotice,
+} from "@/lib/admin/forms";
+import { isIsoDate } from "@/lib/admin/orders";
+import { pickupPoints } from "@/lib/data/pickup";
+import { products } from "@/lib/data/products";
+import { cancelledOrderEmail, orderMailConfig, sendEmail } from "@/lib/orderEmail";
+import { getOrderStore } from "@/lib/orderStore";
+import type { PickupStatus } from "@/lib/orderStore/types";
+
+function store() {
+    const orderStore = getOrderStore();
+    if (!orderStore) throw new Error("Supabase n'est pas configuré.");
+    return orderStore;
+}
+
+/** Le stock, les dates et les créneaux s'affichent aussi sur le site public. */
+function refreshSite() {
+    revalidatePath("/", "layout");
+}
+
+const PICKUP_STATUSES: readonly PickupStatus[] = ["confirmee", "retiree", "non_retiree"];
+
+export async function updatePickupStatus(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const back = safeAdminPath(formData.get("back"));
+    const id = field(formData, "id");
+    const status = field(formData, "status") as PickupStatus;
+    if (!isUuid(id) || !PICKUP_STATUSES.includes(status)) redirect(withNotice(back, "invalide"));
+
+    let notice: string;
+    try {
+        notice = (await store().setPickupStatus(id, status, new Date())) ? "statut" : "statut-refuse";
+    } catch (error) {
+        console.error("[admin] statut de commande", error);
+        notice = "erreur";
+    }
+    refreshSite();
+    redirect(withNotice(back, notice));
+}
+
+export async function cancelOrder(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const back = safeAdminPath(formData.get("back"));
+    const id = field(formData, "id");
+    if (!isUuid(id)) redirect(withNotice(back, "invalide"));
+    const notify = formData.get("notify") === "1";
+
+    let notice: string;
+    try {
+        const result = await store().cancelOrder(id, new Date());
+        if (result.kind === "cancelled") {
+            notice = "annulee";
+            if (notify) {
+                const config = orderMailConfig();
+                try {
+                    await sendEmail(cancelledOrderEmail(result.order, config.sellerAddress), config);
+                    notice = "annulee-mail";
+                } catch (error) {
+                    console.error(`[admin] e-mail d'annulation de ${result.order.reference} non envoyé`, error);
+                    notice = "annulee-mail-echec";
+                }
+            }
+        } else {
+            notice = { already: "deja-annulee", not_cancellable: "non-annulable", not_found: "introuvable" }[result.kind];
+        }
+    } catch (error) {
+        console.error("[admin] annulation de commande", error);
+        notice = "erreur";
+    }
+    refreshSite();
+    redirect(withNotice(back, notice));
+}
+
+export async function updateStock(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const slug = field(formData, "slug");
+    const quantity = optionalInteger(field(formData, "quantity"), 0, MAX_STOCK);
+    if (!products.some((product) => product.slug === slug) || quantity === undefined) {
+        redirect(withNotice("/admin/stock", "invalide"));
+    }
+
+    let notice = "stock";
+    try {
+        await store().setStock(slug, quantity);
+    } catch (error) {
+        console.error("[admin] stock", error);
+        notice = "erreur";
+    }
+    refreshSite();
+    redirect(withNotice("/admin/stock", notice));
+}
+
+export async function updateSlotCapacity(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const pointId = field(formData, "pointId");
+    const capacity = optionalInteger(field(formData, "capacity"), 0, MAX_SLOT_CAPACITY);
+    if (!pickupPoints.some((point) => point.id === pointId) || capacity === undefined) {
+        redirect(withNotice("/admin/marches", "invalide"));
+    }
+
+    let notice = "capacite";
+    try {
+        await store().setSlotCapacity(pointId, capacity);
+    } catch (error) {
+        console.error("[admin] capacité des créneaux", error);
+        notice = "erreur";
+    }
+    refreshSite();
+    redirect(withNotice("/admin/marches", notice));
+}
+
+export type ClosureState =
+    | { status: "idle" }
+    | { status: "error"; message: string }
+    /** Des commandes confirmées existent ce jour-là : il faut confirmer la fermeture. */
+    | { status: "warn"; date: string; references: string[] }
+    | { status: "done"; date: string; references: string[] };
+
+export async function addClosure(_previous: ClosureState, formData: FormData): Promise<ClosureState> {
+    await requireAdmin();
+    const pointId = field(formData, "pointId");
+    const date = field(formData, "date");
+    if (!pickupPoints.some((point) => point.id === pointId) || !isIsoDate(date)) {
+        return { status: "error", message: "Choisissez une date." };
+    }
+    const confirmed = field(formData, "confirmedDate") === date;
+
+    try {
+        const orders = await store().listOrders({ pointId, from: date, to: date, statuses: BOOKED_STATUSES });
+        const references = orders.map((order) => order.reference);
+        if (references.length > 0 && !confirmed) return { status: "warn", date, references };
+
+        await store().addClosure({ pointId, date, reason: closureReason(field(formData, "reason")) });
+        refreshSite();
+        return { status: "done", date, references };
+    } catch (error) {
+        console.error("[admin] fermeture d'une date", error);
+        return { status: "error", message: "La base de données n'a pas répondu. Réessayez dans un instant." };
+    }
+}
+
+export async function removeClosure(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const pointId = field(formData, "pointId");
+    const date = field(formData, "date");
+    if (!pickupPoints.some((point) => point.id === pointId) || !isIsoDate(date)) {
+        redirect(withNotice("/admin/marches", "invalide"));
+    }
+
+    let notice = "reouverture";
+    try {
+        await store().removeClosure(pointId, date);
+    } catch (error) {
+        console.error("[admin] réouverture d'une date", error);
+        notice = "erreur";
+    }
+    refreshSite();
+    redirect(withNotice("/admin/marches", notice));
+}

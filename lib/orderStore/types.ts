@@ -12,6 +12,38 @@ export interface StoredOrder extends Order {
     tokenExpiresAt: Date | null;
 }
 
+/** Statuts que l'administration peut donner à une commande confirmée. */
+export type PickupStatus = "confirmee" | "retiree" | "non_retiree";
+
+/** D'où l'on peut passer à chaque statut de retrait (le retour à « confirmée » corrige une erreur). */
+export const PICKUP_TRANSITIONS: Record<PickupStatus, readonly OrderStatus[]> = {
+    retiree: ["confirmee", "non_retiree"],
+    non_retiree: ["confirmee", "retiree"],
+    confirmee: ["retiree", "non_retiree"],
+};
+
+export interface OrderFilter {
+    /** Dates de retrait, « AAAA-MM-JJ », bornes comprises. */
+    from?: string;
+    to?: string;
+    statuses?: readonly OrderStatus[];
+    pointId?: string;
+}
+
+export type CancelResult =
+    | { kind: "cancelled"; order: StoredOrder }
+    /** Déjà annulée, ou jamais confirmée et expirée. */
+    | { kind: "already" }
+    /** Retirée ou non retirée : la remettre « à retirer » avant de l'annuler. */
+    | { kind: "not_cancellable" }
+    | { kind: "not_found" };
+
+export interface Closure {
+    pointId: string;
+    date: string;
+    reason: string;
+}
+
 export interface PendingOrderInput {
     order: Order;
     /** Empreinte du lien de confirmation (le lien lui-même n'est jamais stocké). */
@@ -63,6 +95,15 @@ export interface OrderStore {
     removeClosure(pointId: string, date: string): Promise<void>;
     /** Nombre maximum de commandes par créneau pour un marché (null : valeur par défaut). */
     setSlotCapacity(pointId: string, maxOrdersPerSlot: number | null): Promise<void>;
+
+    /** Commandes triées par date, créneau puis heure de commande. */
+    listOrders(filter: OrderFilter): Promise<StoredOrder[]>;
+    /** Marque une commande retirée, non retirée ou de nouveau à retirer ; false si le statut actuel ne le permet pas. */
+    setPickupStatus(orderId: string, status: PickupStatus, now: Date): Promise<boolean>;
+    /** Annule une commande ; une commande confirmée rend ses pots au stock. Atomique. */
+    cancelOrder(orderId: string, now: Date): Promise<CancelResult>;
+    /** Dates fermées à partir d'une date « AAAA-MM-JJ », triées. */
+    listClosures(from: string): Promise<Closure[]>;
 }
 
 /** État d'un lien de confirmation d'après la commande qu'il désigne. */

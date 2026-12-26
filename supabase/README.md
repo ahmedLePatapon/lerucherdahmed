@@ -5,3 +5,28 @@ This directory holds the local configuration for your Supabase project, along wi
 Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
 
 [Supabase](https://supabase.com) is an open source Postgres development platform.
+
+## Le Rucher d'Ahmed : mise en place
+
+### Base de données
+
+1. Créer le projet Supabase (région Europe).
+2. Envoyer les migrations : `npx supabase link`, puis `npx supabase db push`.
+3. Sur Vercel, renseigner `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (voir `.env.example`).
+
+### Connexion à l'administration (`/admin`)
+
+1. **Authentication → Users → Add user** : créer le compte avec l'adresse de l'apiculteur. Les inscriptions publiques restent fermées.
+2. Sur Vercel, `ADMIN_EMAILS` : cette même adresse. Un compte Supabase absent de cette liste n'a pas accès.
+3. **Authentication → URL Configuration** :
+   - Site URL : `https://lerucherdahmed.fr` ;
+   - Redirect URLs : `https://lerucherdahmed.fr/admin/connexion/lien`.
+4. **Authentication → Emails → Magic Link** : remplacer le lien du modèle par
+
+   ```html
+   <a href="{{ .SiteURL }}/admin/connexion/lien?token_hash={{ .TokenHash }}&type=email">Se connecter</a>
+   ```
+
+   Le lien fonctionne alors depuis n'importe quel appareil, et l'antivirus de la messagerie ne peut pas le consommer : la connexion n'a lieu qu'au clic sur le bouton de la page. Avec le modèle d'origine, le lien ne marche que dans le navigateur qui l'a demandé.
+
+En local (`npm run db:start`), les e-mails de connexion arrivent dans Mailpit : http://127.0.0.1:54324.

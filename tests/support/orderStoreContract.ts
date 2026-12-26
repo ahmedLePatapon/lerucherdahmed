@@ -11,7 +11,7 @@ const HOUR = 3_600_000;
  * référence, l'e-mail, le jeton, le marché et les miels sont uniques à chaque
  * appel, pour que les créneaux et les stocks d'un test n'en gênent pas un autre.
  */
-export function sampleOrder(shared: { pointId?: string; slugs?: [string, string] } = {}) {
+export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]; slot?: string } = {}) {
     const unique = randomUUID().replace(/-/g, "").toUpperCase();
     const digits = String(parseInt(unique.slice(0, 8), 16) % 1_000_000).padStart(6, "0");
     const [chataignier, acacia] = shared.slugs ?? [`chataignier-${unique}`, `acacia-${unique}`];
@@ -25,7 +25,7 @@ export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]
         pickup: {
             point: { id: shared.pointId ?? `marche-${unique}`, name: "Marché du samedi", address: "Place du marché, 16330 Village" },
             date: "2026-12-26",
-            slot: "09:00-09:30",
+            slot: shared.slot ?? "09:00-09:30",
         },
         customer: {
             name: "Camille Martin",
@@ -216,6 +216,93 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             const after = await store.getAvailability({ from: "2026-12-20", to: "2027-01-31" });
             expect(after.stock[order.lines[0].slug]).toBeUndefined();
             expect(after.capacity[pointId]).toBeUndefined();
+        });
+
+        it("liste les commandes filtrées et triées par date puis créneau", async () => {
+            const store = makeStore();
+            const pointId = `marche-liste-${randomUUID()}`;
+            const later = new Date(NOW.getTime() + HOUR);
+            const late = await savePending(store, NOW, 24 * HOUR, { pointId, slot: "10:00-10:30" });
+            const early = await savePending(store, NOW, 24 * HOUR, { pointId });
+            const pending = await savePending(store, new Date(NOW.getTime() + 60_000), 24 * HOUR, { pointId });
+            await store.confirm(late.tokenHash, later, 10);
+            await store.confirm(early.tokenHash, later, 10);
+
+            const all = await store.listOrders({ pointId });
+            expect(all.map((order) => order.reference)).toEqual([
+                early.order.reference,
+                pending.order.reference,
+                late.order.reference,
+            ]);
+            const confirmed = await store.listOrders({ pointId, statuses: ["confirmee"], from: "2026-12-26", to: "2026-12-26" });
+            expect(confirmed.map((order) => order.status)).toEqual(["confirmee", "confirmee"]);
+            expect(confirmed[0].lines).toHaveLength(2);
+            expect(await store.listOrders({ pointId, from: "2026-12-27" })).toEqual([]);
+        });
+
+        it("suit le retrait d'une commande confirmée", async () => {
+            const store = makeStore();
+            const { tokenHash, order } = await savePending(store);
+            const pointId = order.pickup.point.id;
+            const [pending] = await store.listOrders({ pointId });
+            expect(await store.setPickupStatus(pending.id, "retiree", NOW)).toBe(false);
+
+            await store.confirm(tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            expect(await store.setPickupStatus(pending.id, "retiree", NOW)).toBe(true);
+            expect((await store.findByToken(tokenHash))?.status).toBe("retiree");
+            expect(await store.setPickupStatus(pending.id, "non_retiree", NOW)).toBe(true);
+            expect(await store.setPickupStatus(pending.id, "confirmee", NOW)).toBe(true);
+            expect((await store.findByToken(tokenHash))?.status).toBe("confirmee");
+        });
+
+        it("annule une commande confirmée et rend ses pots au stock", async () => {
+            const store = makeStore();
+            const { tokenHash, order } = await savePending(store);
+            const [chataignier, acacia] = order.lines.map((line) => line.slug);
+            await store.setStock(chataignier, 5);
+            await store.confirm(tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            const [confirmed] = await store.listOrders({ pointId: order.pickup.point.id });
+
+            const result = await store.cancelOrder(confirmed.id, NOW);
+            expect(result.kind === "cancelled" && result.order).toMatchObject({ reference: order.reference, status: "annulee" });
+            const { stock } = await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" });
+            expect(stock[chataignier]).toBe(5);
+            expect(stock[acacia]).toBeUndefined();
+            // Une seconde annulation ne rend rien de plus.
+            expect(await store.cancelOrder(confirmed.id, NOW)).toEqual({ kind: "already" });
+            expect((await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" })).stock[chataignier]).toBe(5);
+            // Le lien de confirmation ne marche plus.
+            expect(await store.confirm(tokenHash, new Date(NOW.getTime() + HOUR), 10)).toEqual({ kind: "invalid" });
+        });
+
+        it("annule une commande en attente sans toucher au stock, mais pas une commande retirée", async () => {
+            const store = makeStore();
+            const pending = await savePending(store);
+            await store.setStock(pending.order.lines[0].slug, 4);
+            const [order] = await store.listOrders({ pointId: pending.order.pickup.point.id });
+            expect((await store.cancelOrder(order.id, NOW)).kind).toBe("cancelled");
+            expect((await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" })).stock[pending.order.lines[0].slug]).toBe(4);
+
+            const picked = await savePending(store);
+            await store.confirm(picked.tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            const [pickedOrder] = await store.listOrders({ pointId: picked.order.pickup.point.id });
+            await store.setPickupStatus(pickedOrder.id, "retiree", NOW);
+            expect(await store.cancelOrder(pickedOrder.id, NOW)).toEqual({ kind: "not_cancellable" });
+            expect(await store.cancelOrder(randomUUID(), NOW)).toEqual({ kind: "not_found" });
+        });
+
+        it("liste les dates fermées à venir avec leur motif", async () => {
+            const store = makeStore();
+            const pointId = `marche-fermetures-${randomUUID()}`;
+            await store.addClosure({ pointId, date: "2027-02-06", reason: "Congés" });
+            await store.addClosure({ pointId, date: "2027-01-09" });
+            await store.addClosure({ pointId, date: "2026-11-07" });
+
+            const closures = (await store.listClosures("2027-01-01")).filter((closure) => closure.pointId === pointId);
+            expect(closures).toEqual([
+                { pointId, date: "2027-01-09", reason: "" },
+                { pointId, date: "2027-02-06", reason: "Congés" },
+            ]);
         });
     });
 }

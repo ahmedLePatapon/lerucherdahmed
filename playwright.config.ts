@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ADMIN_TEST_EMAIL } from "./tests/e2e/adminAccount";
 
 const PORT = 3100;
 
@@ -35,6 +36,8 @@ export default defineConfig({
                 ? {
                       NEXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_TEST_URL,
                       SUPABASE_SECRET_KEY: process.env.SUPABASE_TEST_SECRET_KEY,
+                      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_TEST_ANON_KEY ?? "",
+                      ADMIN_EMAILS: ADMIN_TEST_EMAIL,
                   }
                 : {}),
         },

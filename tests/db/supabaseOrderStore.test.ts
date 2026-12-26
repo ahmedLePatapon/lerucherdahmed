@@ -30,7 +30,7 @@ describe("sécurité de la base", () => {
         }
     );
 
-    it("ne laisse ni créer ni confirmer de commande avec la clé publique", async () => {
+    it("ne laisse ni créer, ni confirmer, ni annuler de commande avec la clé publique", async () => {
         const created = await visitor.rpc("create_pending_order", { p_order: {}, p_items: [] });
         expect(created.error?.message ?? "").toMatch(/permission denied/);
         const confirmed = await visitor.rpc("confirm_order", {
@@ -39,5 +39,10 @@ describe("sécurité de la base", () => {
             p_default_capacity: 1,
         });
         expect(confirmed.error?.message ?? "").toMatch(/permission denied/);
+        const cancelled = await visitor.rpc("cancel_order", {
+            p_order_id: "00000000-0000-0000-0000-000000000000",
+            p_now: new Date().toISOString(),
+        });
+        expect(cancelled.error?.message ?? "").toMatch(/permission denied/);
     });
 });

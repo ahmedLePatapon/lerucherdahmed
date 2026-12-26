@@ -1,17 +1,20 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
+import type { CatalogProduct, ProductBadge, ProductSeason, ProductTaste } from "@/lib/data/products";
 import {
     PICKUP_TRANSITIONS,
     type CancelResult,
     type Closure,
     type ConfirmResult,
+    type DeleteProductResult,
     type OrderFilter,
     type OrderStatus,
     type OrderStore,
     type PickupStatus,
     type PurgeResult,
     type PendingOrderInput,
+    type ProductImage,
     type StoredOrder,
 } from "./types";
 
@@ -84,6 +87,98 @@ function toStoredOrder(row: OrderRow): StoredOrder {
         reminderSentAt: row.reminder_sent_at ? new Date(row.reminder_sent_at) : null,
     };
 }
+
+interface ProductRow {
+    slug: string;
+    name: string;
+    price: number | string;
+    weight: string;
+    short_description: string;
+    description: string;
+    image: string;
+    badge: ProductBadge | null;
+    harvest: string | null;
+    usage: string | null;
+    season: ProductSeason | null;
+    taste: ProductTaste | null;
+    specs: { label: string; value: string }[];
+    nutrition: { label: string; value: string }[];
+    beekeeper_note: string | null;
+    featured: boolean;
+    visible: boolean;
+    position: number;
+}
+
+const PRODUCT_COLUMNS =
+    "slug, name, price, weight, short_description, description, image, badge, harvest, usage, season, taste, " +
+    "specs, nutrition, beekeeper_note, featured, visible, position";
+
+/** Dossier (bucket) des photos des produits. */
+const IMAGE_BUCKET = "produits";
+
+const IMAGE_EXTENSIONS: Record<ProductImage["contentType"], string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+};
+
+/** Les listes ordonnées de la base deviennent des tableaux « libellé → valeur ». */
+function toRecord(pairs: { label: string; value: string }[]): Record<string, string> | undefined {
+    return pairs.length > 0 ? Object.fromEntries(pairs.map(({ label, value }) => [label, value])) : undefined;
+}
+
+function toPairs(record: Record<string, string> | undefined): { label: string; value: string }[] {
+    return Object.entries(record ?? {}).map(([label, value]) => ({ label, value }));
+}
+
+function toCatalogProduct(row: ProductRow): CatalogProduct {
+    return {
+        slug: row.slug,
+        name: row.name,
+        price: Number(row.price),
+        weight: row.weight,
+        shortDescription: row.short_description,
+        description: row.description,
+        image: row.image,
+        badge: row.badge ?? undefined,
+        harvest: row.harvest ?? undefined,
+        usage: row.usage ?? undefined,
+        season: row.season ?? undefined,
+        taste: row.taste ?? undefined,
+        specs: toRecord(row.specs),
+        nutrition: toRecord(row.nutrition),
+        apiculteurNote: row.beekeeper_note ?? undefined,
+        featured: row.featured,
+        visible: row.visible,
+        position: row.position,
+    };
+}
+
+function toProductRow(product: CatalogProduct): ProductRow {
+    return {
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        weight: product.weight,
+        short_description: product.shortDescription,
+        description: product.description,
+        image: product.image,
+        badge: product.badge ?? null,
+        harvest: product.harvest ?? null,
+        usage: product.usage ?? null,
+        season: product.season ?? null,
+        taste: product.taste ?? null,
+        specs: toPairs(product.specs),
+        nutrition: toPairs(product.nutrition),
+        beekeeper_note: product.apiculteurNote ?? null,
+        featured: product.featured,
+        visible: product.visible,
+        position: product.position,
+    };
+}
+
+/** Code Postgres d'une valeur unique déjà prise. */
+const UNIQUE_VIOLATION = "23505";
 
 function fail(action: string, error: { message: string }): never {
     throw new Error(`Supabase (${action}) : ${error.message}`);
@@ -334,5 +429,59 @@ export class SupabaseOrderStore implements OrderStore {
         if (error) fail("purge des données personnelles", error);
         const result = data as Partial<PurgeResult> | null;
         return { deleted: result?.deleted ?? 0, ipCleared: result?.ipCleared ?? 0, anonymized: result?.anonymized ?? 0 };
+    }
+
+    async listProducts(): Promise<CatalogProduct[]> {
+        const { data, error } = await this.db
+            .from("products")
+            .select(PRODUCT_COLUMNS)
+            .order("position")
+            .order("name")
+            .returns<ProductRow[]>();
+        if (error) fail("lecture du catalogue", error);
+        return (data ?? []).map(toCatalogProduct);
+    }
+
+    async createProduct(product: CatalogProduct): Promise<boolean> {
+        const { error } = await this.db.from("products").insert(toProductRow(product));
+        if (error?.code === UNIQUE_VIOLATION) return false;
+        if (error) fail("ajout d'un miel", error);
+        return true;
+    }
+
+    async updateProduct(product: CatalogProduct): Promise<boolean> {
+        const { slug, ...changes } = toProductRow(product);
+        const { data, error } = await this.db
+            .from("products")
+            .update({ ...changes, updated_at: new Date().toISOString() })
+            .eq("slug", slug)
+            .select("slug");
+        if (error) fail("modification d'un miel", error);
+        return (data ?? []).length === 1;
+    }
+
+    async deleteProduct(slug: string): Promise<DeleteProductResult> {
+        const { data, error } = await this.db.rpc("delete_product", { p_slug: slug });
+        if (error) fail("suppression d'un miel", error);
+        return data as DeleteProductResult;
+    }
+
+    async uploadProductImage(slug: string, { bytes, contentType }: ProductImage): Promise<string> {
+        // Un nom nouveau à chaque envoi : les navigateurs et le CDN ne gardent pas l'ancienne photo.
+        const path = `${slug}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[contentType]}`;
+        const bucket = this.db.storage.from(IMAGE_BUCKET);
+        const { error } = await bucket.upload(path, bytes, { contentType, cacheControl: "31536000", upsert: false });
+        if (error) fail("envoi de la photo", error);
+        return bucket.getPublicUrl(path).data.publicUrl;
+    }
+
+    async deleteProductImage(url: string): Promise<void> {
+        const bucket = this.db.storage.from(IMAGE_BUCKET);
+        const prefix = bucket.getPublicUrl("").data.publicUrl;
+        if (!url.startsWith(prefix)) return;
+        const path = decodeURIComponent(url.slice(prefix.length));
+        if (!path) return;
+        const { error } = await bucket.remove([path]);
+        if (error) fail("suppression de la photo", error);
     }
 }

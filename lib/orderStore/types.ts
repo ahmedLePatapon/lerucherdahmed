@@ -1,4 +1,5 @@
 import type { Availability } from "@/lib/availability";
+import type { CatalogProduct } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 
 export type OrderStatus = "en_attente" | "confirmee" | "retiree" | "non_retiree" | "annulee" | "expiree";
@@ -119,6 +120,27 @@ export interface OrderStore {
     setReminderSent(orderId: string, at: Date | null): Promise<boolean>;
     /** Purge des données personnelles (voir la politique de confidentialité). */
     purge(now: Date): Promise<PurgeResult>;
+
+    /** Tout le catalogue, miels masqués compris, dans l'ordre d'affichage. */
+    listProducts(): Promise<CatalogProduct[]>;
+    /** Ajoute un miel ; false si ce slug existe déjà. */
+    createProduct(product: CatalogProduct): Promise<boolean>;
+    /** Modifie un miel (son slug ne change pas) ; false s'il n'existe pas. */
+    updateProduct(product: CatalogProduct): Promise<boolean>;
+    /** Supprime un miel jamais commandé ; un miel commandé se masque. Atomique. */
+    deleteProduct(slug: string): Promise<DeleteProductResult>;
+    /** Enregistre la photo d'un miel et renvoie son adresse publique. */
+    uploadProductImage(slug: string, image: ProductImage): Promise<string>;
+    /** Supprime une photo envoyée ; une image du site (/images/…) est ignorée. */
+    deleteProductImage(url: string): Promise<void>;
+}
+
+export type DeleteProductResult = "deleted" | "ordered" | "not_found";
+
+/** Photo vérifiée côté serveur (format reconnu à son contenu). */
+export interface ProductImage {
+    bytes: Uint8Array;
+    contentType: "image/jpeg" | "image/png" | "image/webp";
 }
 
 export interface PurgeResult {

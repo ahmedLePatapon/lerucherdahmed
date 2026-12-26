@@ -20,7 +20,7 @@ import {
     verificationEmail,
 } from "@/lib/orderEmail";
 import { pickupSettings } from "@/lib/data/pickup";
-import { getOrderStore, ipHashSecret, loadAvailability } from "@/lib/orderStore";
+import { getOrderStore, ipHashSecret, loadAvailability, visibleCatalog } from "@/lib/orderStore";
 import { CONFIRMATION_PATH, CONFIRMATION_TTL_MS, createConfirmationToken, hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState } from "@/lib/orderStore/types";
 import { SITE_URL } from "@/lib/seo";
@@ -69,8 +69,16 @@ export async function requestOrder(_previous: OrderState, formData: FormData): P
     const now = new Date();
     const ip = clientIp(await headers());
 
+    let products;
+    try {
+        products = await visibleCatalog();
+    } catch (error) {
+        console.error("[commande] lecture du catalogue impossible", error);
+        return { status: "error", message: UNAVAILABLE };
+    }
+
     // Robots : champ piège rempli ou formulaire envoyé en moins de 3 secondes.
-    const result = validateOrder(formData, { now, availability: await loadAvailability(now) });
+    const result = validateOrder(formData, { now, products, availability: await loadAvailability(now) });
     if (!result.ok && result.spam) {
         console.warn(`[commande] champ piège rempli, envoi ignoré (IP ${ip})`);
         return { status: "error", message: REJECTED };
@@ -166,7 +174,11 @@ export async function confirmOrder(_previous: ConfirmState, formData: FormData):
         if (
             pending &&
             tokenState(pending, now) === "pending" &&
-            !isStillAvailable(pending, { now, availability: await loadAvailability(now) })
+            !isStillAvailable(pending, {
+                now,
+                products: await visibleCatalog(),
+                availability: await loadAvailability(now),
+            })
         ) {
             return { status: "error", message: NO_LONGER_AVAILABLE };
         }

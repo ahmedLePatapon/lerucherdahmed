@@ -5,7 +5,7 @@ import { pickupCalendar } from "@/lib/availability";
 import { pickupPoints, pickupSettings } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
 import { orderableProducts } from "@/lib/orders";
-import { loadAvailability } from "@/lib/orderStore";
+import { loadAvailability, visibleCatalog } from "@/lib/orderStore";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -25,9 +25,9 @@ export default async function CommanderPage({ searchParams }: Props) {
     const preselected = typeof produit === "string" ? produit : undefined;
 
     const now = new Date();
-    const availability = await loadAvailability(now);
+    const [catalog, availability] = await Promise.all([visibleCatalog(), loadAvailability(now)]);
 
-    const products = orderableProducts(undefined, availability).map(({ slug, name, weight, price, image, quantity }) => ({
+    const products = orderableProducts(catalog, availability).map(({ slug, name, weight, price, image, quantity }) => ({
         slug,
         name,
         weight,

@@ -1,41 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { Order } from "@/lib/orders";
+import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import type { OrderStore } from "@/lib/orderStore/types";
+import { TINY_PNG, sampleOrder, sampleProduct } from "./fixtures";
 
 const NOW = new Date("2026-12-23T09:00:00Z");
 const HOUR = 3_600_000;
-
-/**
- * Commande d'exemple. La base de test n'est pas vidée entre les tests : la
- * référence, l'e-mail, le jeton, le marché et les miels sont uniques à chaque
- * appel, pour que les créneaux et les stocks d'un test n'en gênent pas un autre.
- */
-export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]; slot?: string; date?: string } = {}) {
-    const unique = randomUUID().replace(/-/g, "").toUpperCase();
-    const digits = String(parseInt(unique.slice(0, 8), 16) % 1_000_000).padStart(6, "0");
-    const [chataignier, acacia] = shared.slugs ?? [`chataignier-${unique}`, `acacia-${unique}`];
-    const order: Order = {
-        reference: `RA-${digits}-${unique.slice(8, 12)}`,
-        lines: [
-            { slug: chataignier, name: "Miel de Châtaignier", weight: "500g", unitPrice: 11.1, quantity: 1, total: 11.1 },
-            { slug: acacia, name: "Miel d'Acacia", weight: "500g", unitPrice: 14, quantity: 2, total: 28 },
-        ],
-        total: 39.1,
-        pickup: {
-            point: { id: shared.pointId ?? `marche-${unique}`, name: "Marché du samedi", address: "Place du marché, 16330 Village" },
-            date: shared.date ?? "2026-12-26",
-            slot: shared.slot ?? "09:00-09:30",
-        },
-        customer: {
-            name: "Camille Martin",
-            email: `Camille.${unique.slice(0, 8)}@Example.fr`,
-            phone: "06 12 34 56 78",
-            note: "Je passerai vers 9 h.",
-        },
-    };
-    return { order, tokenHash: `hash-${unique}`, ipHash: `ip-${unique}` };
-}
 
 async function savePending(
     store: OrderStore,
@@ -367,6 +337,66 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             expect(
                 (await store.countRecentRequests({ ipHash: recent.ipHash, emailKey: "x", now: purgeAt })).byIp
             ).toBe(0);
+        });
+
+        it("contient le catalogue de départ, dans l'ordre d'affichage", async () => {
+            const products = await makeStore().listProducts();
+            for (const seed of seedProducts) {
+                expect(products.find((product) => product.slug === seed.slug)).toEqual(seed);
+            }
+            const positions = products.map((product) => product.position);
+            expect(positions).toEqual([...positions].sort((a, b) => a - b));
+        });
+
+        it("ajoute et modifie un miel, sans changer son adresse ni la réutiliser", async () => {
+            const store = makeStore();
+            const product = sampleProduct();
+            expect(await store.createProduct(product)).toBe(true);
+            expect(await store.createProduct({ ...product, name: "Doublon" })).toBe(false);
+            expect((await store.listProducts()).find((p) => p.slug === product.slug)).toEqual(product);
+
+            const changed: CatalogProduct = {
+                ...product,
+                name: "Miel de test modifié",
+                price: 12.3,
+                badge: "nouveau",
+                harvest: undefined,
+                specs: { "Poids net": "250g", Origine: "Charente", DLUO: "24 mois" },
+                nutrition: { Énergie: "320 kcal / 100g" },
+                apiculteurNote: "Une note\nsur deux lignes.",
+            };
+            expect(await store.updateProduct(changed)).toBe(true);
+            const stored = (await store.listProducts()).find((p) => p.slug === product.slug);
+            expect(stored).toEqual(changed);
+            // L'ordre des lignes de la fiche technique est gardé.
+            expect(Object.keys(stored?.specs ?? {})).toEqual(["Poids net", "Origine", "DLUO"]);
+            expect(await store.updateProduct(sampleProduct())).toBe(false);
+            await store.deleteProduct(product.slug);
+        });
+
+        it("supprime un miel jamais commandé avec son stock, mais pas un miel commandé", async () => {
+            const store = makeStore();
+            const unused = sampleProduct();
+            await store.createProduct(unused);
+            await store.setStock(unused.slug, 5);
+            expect(await store.deleteProduct(unused.slug)).toBe("deleted");
+            expect((await store.listProducts()).some((p) => p.slug === unused.slug)).toBe(false);
+            expect((await store.getAvailability({ from: "2026-12-01", to: "2026-12-31" })).stock[unused.slug]).toBeUndefined();
+            expect(await store.deleteProduct(unused.slug)).toBe("not_found");
+
+            const ordered = sampleProduct();
+            await store.createProduct(ordered);
+            await savePending(store, NOW, 24 * HOUR, { slugs: [ordered.slug, `autre-${randomUUID()}`] });
+            expect(await store.deleteProduct(ordered.slug)).toBe("ordered");
+            expect((await store.listProducts()).some((p) => p.slug === ordered.slug)).toBe(true);
+        });
+
+        it("enregistre la photo d'un miel et ignore la suppression d'une image du site", async () => {
+            const store = makeStore();
+            const url = await store.uploadProductImage("test-photo", { bytes: TINY_PNG, contentType: "image/png" });
+            expect(url).toMatch(/^(https?:|data:image\/png)/);
+            await store.deleteProductImage(url);
+            await expect(store.deleteProductImage("/images/products/miel-acacia.jpg")).resolves.toBeUndefined();
         });
     });
 }

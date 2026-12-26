@@ -17,6 +17,13 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
     },
     introuvable: { text: "Commande introuvable.", tone: "error" },
     stock: { text: "Stock enregistré.", tone: "ok" },
+    "produit-cree": { text: "Miel ajouté au catalogue.", tone: "ok" },
+    "produit-supprime": { text: "Miel supprimé du catalogue.", tone: "ok" },
+    "produit-commande": {
+        text: "Ce miel figure dans des commandes : il ne peut pas être supprimé. Décochez « Afficher sur le site » pour le masquer.",
+        tone: "error",
+    },
+    "produit-introuvable": { text: "Ce miel n'existe plus.", tone: "error" },
     capacite: { text: "Capacité enregistrée.", tone: "ok" },
     reouverture: { text: "Date rouverte : elle est de nouveau proposée aux clients.", tone: "ok" },
     invalide: { text: "Valeur refusée : vérifiez le formulaire.", tone: "error" },

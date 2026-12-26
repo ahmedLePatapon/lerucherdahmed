@@ -11,17 +11,17 @@ import {
 import { NO_RESTRICTIONS } from "@/lib/availability";
 
 const product = (overrides: Partial<Product>): Product => ({
-    id: "1",
     name: "Miel",
     slug: "miel",
     price: 10,
     description: "",
     shortDescription: "",
     image: "/images/products/miel.jpg",
-    rating: 5,
     weight: "500g",
     inStock: true,
     featured: false,
+    visible: true,
+    position: 0,
     ...overrides,
 });
 

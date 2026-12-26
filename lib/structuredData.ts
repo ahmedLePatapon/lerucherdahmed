@@ -1,5 +1,5 @@
 import { contactInfo } from "@/lib/data/contact";
-import { products as catalog, type Product } from "@/lib/data/products";
+import type { Product } from "@/lib/data/products";
 import { salesTerms } from "@/lib/data/sales";
 import { DEFAULT_SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -13,6 +13,9 @@ const BUSINESS_ID = `${SITE_URL}/#entreprise`;
 const WEBSITE_ID = `${SITE_URL}/#site`;
 
 const absoluteUrl = (path: string) => `${SITE_URL}${path}`;
+
+/** Une image du site (/images/…) ou une photo envoyée, déjà en adresse complète. */
+const imageUrl = (src: string) => (src.startsWith("/") ? absoluteUrl(src) : src);
 
 /** « +33 6 52 79 12 29 » → « +33652791229 » */
 function compactPhone(phone: string): string {
@@ -35,7 +38,7 @@ function productOffer(product: Product) {
     };
 }
 
-export function localBusinessJsonLd(products: Product[] = catalog) {
+export function localBusinessJsonLd(products: Product[]) {
     const { address } = contactInfo;
     const sameAs = Object.values(contactInfo.social).filter(Boolean);
 
@@ -93,7 +96,7 @@ export function productJsonLd(product: Product) {
         "@type": "Product",
         name: product.name,
         description: product.description,
-        image: absoluteUrl(product.image),
+        image: imageUrl(product.image),
         brand: { "@type": "Brand", name: SITE_NAME },
         offers: productOffer(product),
     };

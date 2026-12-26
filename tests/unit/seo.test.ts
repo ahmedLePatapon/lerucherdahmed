@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { products } from "@/lib/data/products";
+import { seedProducts } from "@/lib/data/products";
 import { footerInfoLinks, footerNavigation, mainNavigation } from "@/lib/data/navigation";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import {
@@ -13,6 +13,8 @@ import {
     serializeJsonLd,
     websiteJsonLd,
 } from "@/lib/structuredData";
+
+const products = seedProducts.map((product) => ({ ...product, inStock: true }));
 
 const root = join(__dirname, "..", "..");
 
@@ -37,8 +39,8 @@ describe("pageMetadata", () => {
     });
 });
 
-describe("sitemap et robots", () => {
-    const urls = sitemap().map((entry) => entry.url);
+describe("sitemap et robots", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
 
     it("liste les pages, dont la commande et le retrait, et chaque miel", () => {
         expect(urls).toContain(`${SITE_URL}/commander`);
@@ -73,7 +75,7 @@ describe("navigation", () => {
 
 describe("données structurées", () => {
     it("décrit l'entreprise locale avec ses coordonnées et ses miels", () => {
-        const business = localBusinessJsonLd();
+        const business = localBusinessJsonLd(products);
         expect(business["@type"]).toBe("LocalBusiness");
         expect(business.telephone).toMatch(/^\+33\d{9}$/);
         expect(business.address).toMatchObject({ addressCountry: "FR", addressRegion: "Charente" });
@@ -82,7 +84,7 @@ describe("données structurées", () => {
     });
 
     it("relie le site et les offres à l'entreprise", () => {
-        const businessId = localBusinessJsonLd()["@id"];
+        const businessId = localBusinessJsonLd(products)["@id"];
         expect(websiteJsonLd().publisher["@id"]).toBe(businessId);
         expect(productJsonLd(products[0]).offers.seller["@id"]).toBe(businessId);
     });

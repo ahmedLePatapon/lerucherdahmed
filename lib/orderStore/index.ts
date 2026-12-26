@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { NO_RESTRICTIONS, availabilityWindow, withStock, type Availability } from "@/lib/availability";
-import { products, type Product } from "@/lib/data/products";
+import { seedProducts, type CatalogProduct, type Product } from "@/lib/data/products";
+import { sortCatalog } from "./catalogOrder";
 import { MemoryOrderStore } from "./memory";
 import { SupabaseOrderStore } from "./supabase";
 import type { OrderStore } from "./types";
@@ -52,8 +54,29 @@ export async function loadAvailability(now: Date = new Date()): Promise<Availabi
     }
 }
 
+/**
+ * Tout le catalogue, miels masqués compris : celui de la base, sinon le
+ * catalogue de départ. Lu une seule fois par requête. Si la base ne répond
+ * pas, l'erreur remonte : les pages publiques gardent alors leur dernière
+ * version, plutôt que d'afficher des prix périmés.
+ */
+const loadCatalog = cache(async (): Promise<CatalogProduct[]> => {
+    const store = getOrderStore();
+    return store ? store.listProducts() : sortCatalog(seedProducts);
+});
+
+/** Les miels affichés sur le site, sans tenir compte du stock. */
+export async function visibleCatalog(): Promise<Product[]> {
+    return (await loadCatalog()).filter((product) => product.visible).map((product) => ({ ...product, inStock: true }));
+}
+
+/** Un miel affiché sur le site, sans tenir compte du stock. */
+export async function findVisibleProduct(slug: string): Promise<Product | undefined> {
+    return (await visibleCatalog()).find((product) => product.slug === slug);
+}
+
 /** Le catalogue avec le stock réel : un miel suivi à zéro pot apparaît épuisé. */
 export async function catalogWithStock(): Promise<Product[]> {
-    const availability = await loadAvailability();
+    const [products, availability] = await Promise.all([visibleCatalog(), loadAvailability()]);
     return products.map((product) => withStock(product, availability));
 }

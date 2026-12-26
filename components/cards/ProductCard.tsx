@@ -1,28 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
-import type { Product } from "@/lib/data/products";
+import { BADGE_LABELS, BADGE_VARIANTS, type Product } from "@/lib/data/products";
 
 interface ProductCardProps {
     product: Product;
     className?: string;
 }
-
-const badgeVariants: Record<NonNullable<Product["badge"]>, "primary" | "accent" | "intense"> = {
-    "best-seller": "primary",
-    nouveau: "accent",
-    douceur: "accent",
-    intense: "intense",
-};
-
-const badgeLabels: Record<NonNullable<Product["badge"]>, string> = {
-    "best-seller": "Best-seller",
-    nouveau: "Nouveau",
-    douceur: "Douceur",
-    intense: "Intense",
-};
 
 export function ProductCard({ product, className }: ProductCardProps) {
     const formattedPrice = new Intl.NumberFormat("fr-FR", {
@@ -48,8 +33,8 @@ export function ProductCard({ product, className }: ProductCardProps) {
                     />
                     {product.badge && (
                         <div className="absolute top-4 left-4">
-                            <Badge variant={badgeVariants[product.badge]}>
-                                {badgeLabels[product.badge]}
+                            <Badge variant={BADGE_VARIANTS[product.badge]}>
+                                {BADGE_LABELS[product.badge]}
                             </Badge>
                         </div>
                     )}
@@ -63,10 +48,6 @@ export function ProductCard({ product, className }: ProductCardProps) {
                             {product.name}
                         </h3>
                     </Link>
-                    <div className="flex items-center gap-1 text-primary-ink text-sm">
-                        <Star size={16} fill="currentColor" />
-                        <span className="font-bold">{product.rating}</span>
-                    </div>
                 </div>
 
                 <p className="text-text-muted text-sm mb-6 line-clamp-2">{product.shortDescription}</p>

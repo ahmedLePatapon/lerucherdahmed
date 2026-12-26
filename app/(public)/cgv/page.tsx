@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 import { LegalArticle, LegalPageLayout } from "@/components/sections/LegalPageLayout";
 import { salesTerms, sellerInfo } from "@/lib/data/sales";
 import { ORDER_SUBMIT_LABEL } from "@/lib/orders";
+import { CANCEL_NOTICE_HOURS } from "@/lib/orderCancellation";
 
 export const metadata: Metadata = pageMetadata({
     title: "Conditions générales de vente",
@@ -126,6 +127,11 @@ export default function CgvPage() {
                     lors de sa commande (voir la page{" "}
                     <Link href="/retrait" className="underline decoration-primary">Retrait des commandes</Link>). Le
                     retrait est gratuit.
+                </p>
+                <p>
+                    L&apos;acheteur peut annuler sa commande sans frais jusqu&apos;à {CANCEL_NOTICE_HOURS} heures avant
+                    le début de son créneau de retrait, grâce au lien figurant dans l&apos;e-mail de confirmation, ou
+                    en contactant {sellerInfo.name}. Il reçoit un rappel par e-mail la veille du retrait.
                 </p>
                 <p>{salesTerms.unclaimedOrder}</p>
                 <p>

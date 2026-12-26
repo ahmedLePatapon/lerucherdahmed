@@ -53,5 +53,5 @@ export const salesTerms = {
         website: TO_COMPLETE,
     },
     /** Date de dernière mise à jour des CGV et de la page Retrait des commandes */
-    lastUpdate: "23 décembre 2026",
+    lastUpdate: "26 décembre 2026",
 };

@@ -87,6 +87,44 @@ test.describe("commande en retrait", () => {
         expect(errors).toEqual([]);
     });
 
+    test("une commande confirmée s'annule depuis le lien de l'e-mail", async ({ page }) => {
+        await openOrderForm(page, "/commander?produit=miel-chataignier");
+        await page.getByRole("radio").first().check();
+        // Dernière date proposée : bien avant la limite d'annulation (24 h avant le créneau).
+        const date = page.getByLabel("Date de retrait");
+        const last = await date.locator("option").last().getAttribute("value");
+        await date.selectOption(last!);
+        const slot = page.getByLabel("Créneau");
+        await slot.selectOption((await slot.locator("option:not([disabled])").nth(1).getAttribute("value"))!);
+        await fillCustomer(page);
+        await page.getByRole("checkbox").check();
+        await page.getByRole("button", { name: "Recevoir le lien de confirmation" }).click();
+        await page.getByRole("link", { name: "ouvrir le lien de confirmation" }).click();
+        await page.getByRole("button", { name: "Commander et payer au retrait" }).click();
+        const reference = (await page.getByRole("status").locator("strong").first().textContent())!;
+
+        await page.getByRole("link", { name: "ouvrir le lien d'annulation" }).click();
+        await expect(page).toHaveURL(/\/commander\/annuler\?t=/);
+        await expect(page.getByRole("heading", { level: 2 })).toHaveText(`Commande ${reference}`);
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+
+        await page.getByRole("button", { name: "Annuler ma commande" }).click();
+        await expect(page.getByRole("heading", { name: "Votre commande est annulée" })).toBeVisible();
+
+        // Le lien rouvert indique que la commande est annulée.
+        await page.reload();
+        await expect(page.getByRole("heading", { name: "Votre commande est annulée" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Annuler ma commande" })).toHaveCount(0);
+    });
+
+    test("un lien d'annulation inventé est refusé", async ({ page }) => {
+        await page.goto("/commander/annuler?t=lien-invente");
+        await expect(page.getByRole("heading", { name: "Lien non valable" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Annuler ma commande" })).toHaveCount(0);
+    });
+
     test("un lien de confirmation modifié est refusé", async ({ page }) => {
         await page.goto("/commander/confirmer?t=lien-invente");
         await expect(page.getByRole("heading", { name: "Lien non valable" })).toBeVisible();

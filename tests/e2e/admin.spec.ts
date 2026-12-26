@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
 import { formatPickupDate, pickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
-import { ADMIN_TEST_EMAIL } from "./adminAccount";
+import { ADMIN_TEST_EMAIL } from "./testSecrets";
 
 const url = process.env.SUPABASE_TEST_URL;
 const secretKey = process.env.SUPABASE_TEST_SECRET_KEY;

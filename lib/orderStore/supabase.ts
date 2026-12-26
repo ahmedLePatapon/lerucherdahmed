@@ -10,6 +10,7 @@ import {
     type OrderStatus,
     type OrderStore,
     type PickupStatus,
+    type PurgeResult,
     type PendingOrderInput,
     type StoredOrder,
 } from "./types";
@@ -41,12 +42,13 @@ interface OrderRow {
     token_expires_at: string | null;
     created_at: string;
     confirmed_at: string | null;
+    reminder_sent_at: string | null;
     order_items: OrderItemRow[];
 }
 
 const ORDER_COLUMNS =
     "id, reference, status, pickup_point_id, pickup_point_name, pickup_address, pickup_date, pickup_slot, " +
-    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, " +
+    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, reminder_sent_at, " +
     "order_items (product_slug, product_name, weight, unit_price, quantity, line_total, position)";
 
 function toStoredOrder(row: OrderRow): StoredOrder {
@@ -79,6 +81,7 @@ function toStoredOrder(row: OrderRow): StoredOrder {
         createdAt: new Date(row.created_at),
         confirmedAt: row.confirmed_at ? new Date(row.confirmed_at) : null,
         tokenExpiresAt: row.token_expires_at ? new Date(row.token_expires_at) : null,
+        reminderSentAt: row.reminder_sent_at ? new Date(row.reminder_sent_at) : null,
     };
 }
 
@@ -297,5 +300,39 @@ export class SupabaseOrderStore implements OrderStore {
             .order("point_id");
         if (error) fail("liste des dates fermées", error);
         return (data ?? []).map((row) => ({ pointId: row.point_id, date: row.date, reason: row.reason }));
+    }
+
+    async setCancelToken(orderId: string, tokenHash: string): Promise<void> {
+        const { error } = await this.db.from("orders").update({ cancel_token_hash: tokenHash }).eq("id", orderId);
+        if (error) fail("lien d'annulation", error);
+    }
+
+    async findByCancelToken(tokenHash: string): Promise<StoredOrder | null> {
+        const { data, error } = await this.db
+            .from("orders")
+            .select(ORDER_COLUMNS)
+            .eq("cancel_token_hash", tokenHash)
+            .maybeSingle<OrderRow>();
+        if (error) fail("lecture de la commande à annuler", error);
+        return data ? toStoredOrder(data) : null;
+    }
+
+    async setReminderSent(orderId: string, at: Date | null): Promise<boolean> {
+        let query = this.db
+            .from("orders")
+            .update({ reminder_sent_at: at?.toISOString() ?? null })
+            .eq("id", orderId);
+        // Ne note l'envoi que s'il n'est pas déjà noté : un seul rappel, même si la tâche tourne deux fois.
+        if (at) query = query.is("reminder_sent_at", null);
+        const { data, error } = await query.select("id");
+        if (error) fail("rappel de la veille", error);
+        return (data ?? []).length === 1;
+    }
+
+    async purge(now: Date): Promise<PurgeResult> {
+        const { data, error } = await this.db.rpc("purge_personal_data", { p_now: now.toISOString() });
+        if (error) fail("purge des données personnelles", error);
+        const result = data as Partial<PurgeResult> | null;
+        return { deleted: result?.deleted ?? 0, ipCleared: result?.ipCleared ?? 0, anonymized: result?.anonymized ?? 0 };
     }
 }

@@ -11,7 +11,7 @@ const HOUR = 3_600_000;
  * référence, l'e-mail, le jeton, le marché et les miels sont uniques à chaque
  * appel, pour que les créneaux et les stocks d'un test n'en gênent pas un autre.
  */
-export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]; slot?: string } = {}) {
+export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]; slot?: string; date?: string } = {}) {
     const unique = randomUUID().replace(/-/g, "").toUpperCase();
     const digits = String(parseInt(unique.slice(0, 8), 16) % 1_000_000).padStart(6, "0");
     const [chataignier, acacia] = shared.slugs ?? [`chataignier-${unique}`, `acacia-${unique}`];
@@ -24,7 +24,7 @@ export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]
         total: 39.1,
         pickup: {
             point: { id: shared.pointId ?? `marche-${unique}`, name: "Marché du samedi", address: "Place du marché, 16330 Village" },
-            date: "2026-12-26",
+            date: shared.date ?? "2026-12-26",
             slot: shared.slot ?? "09:00-09:30",
         },
         customer: {
@@ -303,6 +303,70 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
                 { pointId, date: "2027-01-09", reason: "" },
                 { pointId, date: "2027-02-06", reason: "Congés" },
             ]);
+        });
+
+        it("retrouve une commande par son lien d'annulation", async () => {
+            const store = makeStore();
+            const { order } = await savePending(store);
+            const [stored] = await store.listOrders({ pointId: order.pickup.point.id });
+            const cancelHash = `annulation-${randomUUID()}`;
+
+            expect(await store.findByCancelToken(cancelHash)).toBeNull();
+            await store.setCancelToken(stored.id, cancelHash);
+            expect((await store.findByCancelToken(cancelHash))?.reference).toBe(order.reference);
+        });
+
+        it("n'envoie le rappel qu'une fois, sauf si l'envoi a échoué", async () => {
+            const store = makeStore();
+            const { order, tokenHash } = await savePending(store);
+            const [stored] = await store.listOrders({ pointId: order.pickup.point.id });
+            expect(stored.reminderSentAt).toBeNull();
+
+            const results = await Promise.all([store.setReminderSent(stored.id, NOW), store.setReminderSent(stored.id, NOW)]);
+            expect(results.sort()).toEqual([false, true]);
+            expect((await store.findByToken(tokenHash))?.reminderSentAt).toEqual(NOW);
+
+            // Échec de l'envoi : la note est effacée, le rappel pourra repartir.
+            expect(await store.setReminderSent(stored.id, null)).toBe(true);
+            expect(await store.setReminderSent(stored.id, NOW)).toBe(true);
+        });
+
+        it("purge les demandes non confirmées, les adresses IP et les vieilles coordonnées", async () => {
+            const store = makeStore();
+            const purgeAt = new Date(NOW.getTime() + 72 * HOUR);
+            const pointId = `marche-purge-${randomUUID()}`;
+            // Demande jamais confirmée, il y a 72 h : supprimée.
+            const stale = await savePending(store, NOW, HOUR, { pointId });
+            // Demande d'il y a 30 h : gardée, mais son adresse IP est effacée.
+            const recent = await savePending(store, new Date(purgeAt.getTime() - 30 * HOUR), 24 * HOUR, { pointId });
+            // Commande retirée il y a plus de 3 ans : coordonnées effacées.
+            const old = await savePending(store, NOW, 24 * HOUR, { pointId, date: "2023-12-20" });
+            await store.confirm(old.tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            // Commande retirée il y a un peu moins de 3 ans : gardée telle quelle.
+            const kept = await savePending(store, NOW, 24 * HOUR, { pointId, date: "2023-12-30" });
+            await store.confirm(kept.tokenHash, new Date(NOW.getTime() + HOUR), 10);
+
+            const result = await store.purge(purgeAt);
+            expect(result.deleted).toBeGreaterThanOrEqual(1);
+            expect(result.ipCleared).toBeGreaterThanOrEqual(1);
+            expect(result.anonymized).toBeGreaterThanOrEqual(1);
+
+            const remaining = await store.listOrders({ pointId });
+            expect(remaining.map((order) => order.reference).sort()).toEqual(
+                [recent.order.reference, old.order.reference, kept.order.reference].sort()
+            );
+            expect(await store.findByToken(stale.tokenHash)).toBeNull();
+            const anonymized = remaining.find((order) => order.reference === old.order.reference)!;
+            expect(anonymized.customer).toEqual({ name: "Client anonymisé", email: "", phone: "", note: "" });
+            expect(anonymized.lines).toHaveLength(2);
+            expect(anonymized.total).toBe(39.1);
+            expect(remaining.find((order) => order.reference === kept.order.reference)?.customer.email).toBe(
+                kept.order.customer.email
+            );
+            // L'adresse IP effacée ne compte plus dans les limites.
+            expect(
+                (await store.countRecentRequests({ ipHash: recent.ipHash, emailKey: "x", now: purgeAt })).byIp
+            ).toBe(0);
         });
     });
 }

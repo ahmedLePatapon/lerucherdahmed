@@ -55,6 +55,14 @@ export function ConfirmOrder({ token, email, reference, alreadyConfirmed, childr
                         ? "Nous l'avons bien reçue, inutile de la confirmer à nouveau."
                         : <>Un e-mail récapitulatif vous a été envoyé à <strong className="text-text-main">{email}</strong>.</>}
                 </p>
+                {state.testCancelLink && (
+                    <p className="rounded-xl bg-background-light p-4 mb-6 text-sm">
+                        Mode test, aucun e-mail envoyé :{" "}
+                        <Link href={state.testCancelLink} className="font-bold text-primary-ink underline">
+                            ouvrir le lien d&apos;annulation
+                        </Link>
+                    </p>
+                )}
                 <Link href="/nos-miels" className="font-bold text-primary-ink underline">
                     Retour à nos miels
                 </Link>

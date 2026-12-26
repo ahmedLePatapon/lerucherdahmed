@@ -10,6 +10,8 @@ export interface StoredOrder extends Order {
     createdAt: Date;
     confirmedAt: Date | null;
     tokenExpiresAt: Date | null;
+    /** Rappel de la veille envoyé. */
+    reminderSentAt: Date | null;
 }
 
 /** Statuts que l'administration peut donner à une commande confirmée. */
@@ -104,6 +106,28 @@ export interface OrderStore {
     cancelOrder(orderId: string, now: Date): Promise<CancelResult>;
     /** Dates fermées à partir d'une date « AAAA-MM-JJ », triées. */
     listClosures(from: string): Promise<Closure[]>;
+
+    /** Enregistre l'empreinte du lien « Annuler ma commande » envoyé au client. */
+    setCancelToken(orderId: string, tokenHash: string): Promise<void>;
+    /** Commande liée à un lien d'annulation, quel que soit son statut. */
+    findByCancelToken(tokenHash: string): Promise<StoredOrder | null>;
+    /**
+     * Note l'envoi du rappel de la veille : renvoie false s'il était déjà
+     * noté (deux exécutions simultanées n'envoient qu'un rappel). null efface
+     * la note, si l'envoi a échoué.
+     */
+    setReminderSent(orderId: string, at: Date | null): Promise<boolean>;
+    /** Purge des données personnelles (voir la politique de confidentialité). */
+    purge(now: Date): Promise<PurgeResult>;
+}
+
+export interface PurgeResult {
+    /** Commandes jamais confirmées, supprimées après 48 heures. */
+    deleted: number;
+    /** Adresses IP brouillées effacées après 24 heures. */
+    ipCleared: number;
+    /** Commandes dont les coordonnées sont effacées, 3 ans après le retrait. */
+    anonymized: number;
 }
 
 /** État d'un lien de confirmation d'après la commande qu'il désigne. */

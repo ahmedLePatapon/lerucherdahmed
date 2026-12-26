@@ -24,6 +24,7 @@ import { getOrderStore, ipHashSecret, loadAvailability } from "@/lib/orderStore"
 import { CONFIRMATION_PATH, CONFIRMATION_TTL_MS, createConfirmationToken, hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState } from "@/lib/orderStore/types";
 import { SITE_URL } from "@/lib/seo";
+import { CANCEL_PATH } from "@/lib/orderCancellation";
 
 export type OrderState =
     | { status: "idle" }
@@ -39,7 +40,13 @@ export type OrderState =
 export type ConfirmState =
     | { status: "idle" }
     | { status: "error"; message: string }
-    | { status: "confirmed"; reference: string; alreadyConfirmed: boolean };
+    | {
+          status: "confirmed";
+          reference: string;
+          alreadyConfirmed: boolean;
+          /** Lien « Annuler ma commande », renvoyé seulement en « dry run ». */
+          testCancelLink?: string;
+      };
 
 const REJECTED = "Votre commande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.";
 const UNAVAILABLE = `Les commandes en ligne sont momentanément indisponibles. Appelez-nous au ${contactInfo.phone}.`;
@@ -177,6 +184,18 @@ export async function confirmOrder(_previous: ConfirmState, formData: FormData):
     }
 
     const { order } = result;
+
+    // Lien « Annuler ma commande » pour le client ; sans lui, l'e-mail part quand même.
+    let cancelLink: string | undefined;
+    try {
+        const cancel = createConfirmationToken();
+        await store.setCancelToken(order.id, cancel.hash);
+        const path = `${CANCEL_PATH}?t=${cancel.token}`;
+        cancelLink = config.dryRun ? path : `${SITE_URL}${path}`;
+    } catch (error) {
+        console.error(`[commande] lien d'annulation de ${order.reference} non créé`, error);
+    }
+
     try {
         await sendEmail(sellerOrderEmail(order, config.sellerAddress), config);
     } catch (error) {
@@ -184,10 +203,15 @@ export async function confirmOrder(_previous: ConfirmState, formData: FormData):
         console.error(`[commande] e-mail de ${order.reference} au Rucher non envoyé`, error);
     }
     try {
-        await sendEmail(customerOrderEmail(order, config.sellerAddress), config);
+        await sendEmail(customerOrderEmail(order, config.sellerAddress, cancelLink), config);
     } catch (error) {
         console.error(`[commande] confirmation ${order.reference} non envoyée au client`, error);
     }
 
-    return { status: "confirmed", reference: order.reference, alreadyConfirmed: false };
+    return {
+        status: "confirmed",
+        reference: order.reference,
+        alreadyConfirmed: false,
+        testCancelLink: config.dryRun ? cancelLink : undefined,
+    };
 }

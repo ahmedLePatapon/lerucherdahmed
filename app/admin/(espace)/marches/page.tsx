@@ -3,7 +3,7 @@ import { ClosureForm } from "@/components/admin/ClosureForm";
 import { Notice } from "@/components/admin/Notice";
 import { requireAdmin } from "@/lib/admin/auth";
 import { MAX_SLOT_CAPACITY } from "@/lib/admin/forms";
-import { parisToday } from "@/lib/admin/orders";
+import { parisToday } from "@/lib/parisTime";
 import { availabilityWindow } from "@/lib/availability";
 import { formatPickupDate, formatSchedule, pickupPoints, pickupSettings, upcomingPickupDates } from "@/lib/data/pickup";
 import { getOrderStore } from "@/lib/orderStore";

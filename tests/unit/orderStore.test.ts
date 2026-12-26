@@ -28,6 +28,7 @@ describe("tokenState", () => {
         createdAt: now,
         confirmedAt: null,
         tokenExpiresAt: new Date(now.getTime() + 1000),
+        reminderSentAt: null,
         ...overrides,
     });
 

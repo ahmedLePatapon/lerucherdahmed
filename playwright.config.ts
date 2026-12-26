@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_TEST_EMAIL } from "./tests/e2e/adminAccount";
+import { ADMIN_TEST_EMAIL, CRON_TEST_SECRET } from "./tests/e2e/testSecrets";
 
 const PORT = 3100;
 
@@ -30,6 +30,7 @@ export default defineConfig({
         timeout: 60_000,
         env: {
             ORDER_EMAIL_DRY_RUN: "1",
+            CRON_SECRET: CRON_TEST_SECRET,
             NEXT_TELEMETRY_DISABLED: "1",
             // Avec un Supabase local (npm run test:e2e:db), le site enregistre les commandes dans la base.
             ...(process.env.SUPABASE_TEST_URL && process.env.SUPABASE_TEST_SECRET_KEY

@@ -30,3 +30,14 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
    Le lien fonctionne alors depuis n'importe quel appareil, et l'antivirus de la messagerie ne peut pas le consommer : la connexion n'a lieu qu'au clic sur le bouton de la page. Avec le modèle d'origine, le lien ne marche que dans le navigateur qui l'a demandé.
 
 En local (`npm run db:start`), les e-mails de connexion arrivent dans Mailpit : http://127.0.0.1:54324.
+
+### Tâche quotidienne (rappels, récapitulatif, purge)
+
+`vercel.json` programme chaque jour l'appel de `/api/cron/quotidien` vers 17 h UTC, soit vers 18 h à Paris en hiver et 19 h en été. Avec l'offre gratuite de Vercel, l'heure exacte varie dans l'heure. Sur Vercel, renseigner `CRON_SECRET` (par exemple `openssl rand -hex 32`) : Vercel l'envoie à chaque appel, et la route refuse tout appel sans ce secret.
+
+Chaque jour, la tâche :
+- envoie le rappel aux clients qui retirent leur commande le lendemain ;
+- envoie au Rucher le récapitulatif de préparation, avec le lien vers la fiche à imprimer ;
+- purge les données : demandes jamais confirmées après 48 h, adresse IP brouillée après 24 h, coordonnées 3 ans après le retrait.
+
+Cet appel quotidien à la base empêche aussi le projet Supabase gratuit d'être mis en pause.

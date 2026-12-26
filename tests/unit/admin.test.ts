@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isAdminEmail, isPublicAdminPath, safeAdminPath } from "@/lib/admin/config";
 import { closureReason, isUuid, optionalInteger, withNotice } from "@/lib/admin/forms";
-import { groupByDate, isIsoDate, orderContents, parisToday, parseOrderQuery, preparationSheet } from "@/lib/admin/orders";
+import { groupByDate, isIsoDate, orderContents, parseOrderQuery, preparationSheet } from "@/lib/admin/orders";
+import { parisToday } from "@/lib/parisTime";
 import { pickupPoints } from "@/lib/data/pickup";
 import type { OrderStatus, StoredOrder } from "@/lib/orderStore/types";
 
@@ -118,6 +119,7 @@ function stored(overrides: { pointId?: string; date?: string; slot?: string; sta
         createdAt: new Date(),
         confirmedAt: new Date(),
         tokenExpiresAt: null,
+        reminderSentAt: null,
     };
 }
 

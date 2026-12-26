@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { cancelledOrderEmail, customerOrderEmail, orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
+import {
+    cancelledOrderEmail,
+    customerOrderEmail,
+    dailySummaryEmail,
+    reminderEmail,
+    sellerCancellationEmail,
+    orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
 import type { Order } from "@/lib/orders";
 
 const order: Order = {
@@ -154,3 +160,62 @@ describe("cancelledOrderEmail", () => {
         expect(email.html).not.toContain("<b>Martin</b>");
     });
 });
+
+describe("lien d'annulation dans la confirmation", () => {
+    it("donne la limite et le lien quand il existe", () => {
+        const email = customerOrderEmail(order, "rucher@example.fr", "https://lerucherdahmed.fr/commander/annuler?t=abc");
+        expect(email.text).toContain("annuler votre commande en ligne jusqu'au vendredi 25 décembre à 9 h :");
+        expect(email.text).toContain("https://lerucherdahmed.fr/commander/annuler?t=abc");
+        expect(email.html).toContain('href="https://lerucherdahmed.fr/commander/annuler?t=abc"');
+    });
+
+    it("n'en parle pas sans lien", () => {
+        expect(customerOrderEmail(order, "rucher@example.fr").text).not.toContain("annuler");
+    });
+});
+
+describe("reminderEmail", () => {
+    const email = reminderEmail(order, "rucher@example.fr");
+
+    it("rappelle le retrait au client", () => {
+        expect(email.to).toBe("camille@example.fr");
+        expect(email.subject).toContain("vous attend demain");
+        expect(email.text).toContain("samedi 26 décembre 2026, 9 h – 9 h 30");
+        expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+    });
+});
+
+describe("sellerCancellationEmail", () => {
+    it("prévient le Rucher, avec une réponse directe au client", () => {
+        const email = sellerCancellationEmail(order, "rucher@example.fr");
+        expect(email.to).toBe("rucher@example.fr");
+        expect(email.replyTo).toBe("camille@example.fr");
+        expect(email.subject).toContain("RA-261223-ABCD annulée par le client");
+        expect(email.html).not.toContain("<b>Martin</b>");
+    });
+});
+
+describe("dailySummaryEmail", () => {
+    it("liste les pots à préparer et les commandes par créneau", () => {
+        const stored = { ...order, id: "1", status: "confirmee" as const, createdAt: new Date(), confirmedAt: null, tokenExpiresAt: null, reminderSentAt: null };
+        const email = dailySummaryEmail(
+            "2026-12-26",
+            [
+                {
+                    point: order.pickup.point,
+                    totals: [{ slug: "acacia", name: "Miel d'Acacia", weight: "500g", quantity: 2 }],
+                    jars: 2,
+                    amount: 28,
+                    slots: [{ slot: "09:00-09:30", orders: [stored] }],
+                },
+            ],
+            "rucher@example.fr",
+            "https://lerucherdahmed.fr/admin/preparation?date=2026-12-26"
+        );
+        expect(email.subject).toBe("À préparer pour samedi 26 décembre 2026 : 1 commande");
+        expect(email.text).toContain("- 2 × Miel d'Acacia (500g)");
+        expect(email.text).toContain("RA-261223-ABCD · Camille <b>Martin</b> · 06 12 34 56 78");
+        expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+    });
+});
+

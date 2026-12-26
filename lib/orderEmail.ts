@@ -2,6 +2,8 @@ import { contactInfo } from "@/lib/data/contact";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
 import { formatPrice, type Order } from "@/lib/orders";
+import type { MarketPreparation } from "@/lib/admin/orders";
+import { cancellationDeadline, formatDeadline } from "@/lib/orderCancellation";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export interface EmailMessage {
@@ -136,8 +138,11 @@ export function verificationEmail(order: Order, confirmationUrl: string, replyTo
 }
 
 /** Confirmation envoyée au client, une fois la commande validée. */
-export function customerOrderEmail(order: Order, replyTo: string): EmailMessage {
+export function customerOrderEmail(order: Order, replyTo: string, cancelUrl?: string): EmailMessage {
     const payment = `Paiement au retrait : ${salesTerms.paymentMethods.join(", ")}.`;
+    const cancel = cancelUrl
+        ? `Un empêchement ? Vous pouvez annuler votre commande en ligne jusqu'au ${formatDeadline(cancellationDeadline(order))} :`
+        : null;
     const contact = `Une question, un empêchement ? Répondez à cet e-mail ou appelez-nous au ${contactInfo.phone}.`;
     const terms = `Conditions générales de vente : ${SITE_URL}/cgv`;
     const greeting = `Bonjour ${order.customer.name},`;
@@ -159,6 +164,7 @@ export function customerOrderEmail(order: Order, replyTo: string): EmailMessage 
             payment,
             salesTerms.unclaimedOrder,
             "",
+            ...(cancel && cancelUrl ? [cancel, cancelUrl, ""] : []),
             contact,
             terms,
             "",
@@ -170,6 +176,9 @@ export function customerOrderEmail(order: Order, replyTo: string): EmailMessage 
             `<h2 style="font-size:16px;margin-top:20px">Votre commande</h2>${linesAsHtml(order)}` +
             `<h2 style="font-size:16px;margin-top:20px">Retrait</h2>${paragraphs(pickupSummary(order))}` +
             paragraphs([payment, salesTerms.unclaimedOrder]) +
+            (cancel && cancelUrl
+                ? `<p style="margin:16px 0 6px">${escapeHtml(cancel)} <a href="${escapeHtml(cancelUrl)}">Annuler ma commande</a></p>`
+                : "") +
             `<p style="margin:16px 0 6px">${escapeHtml(contact)}</p>` +
             `<p style="margin:0 0 6px"><a href="${SITE_URL}/cgv">Conditions générales de vente</a></p>` +
             `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
@@ -195,6 +204,104 @@ export function cancelledOrderEmail(order: Order, replyTo: string): EmailMessage
             `<h2 style="font-size:16px;margin-top:20px">Commande annulée</h2>${linesAsHtml(order)}` +
             `<p style="margin:16px 0 6px">${escapeHtml(contact)}</p>` +
             `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
+/** Rappel envoyé au client la veille du retrait. */
+export function reminderEmail(order: Order, replyTo: string): EmailMessage {
+    const payment = `Paiement au retrait : ${salesTerms.paymentMethods.join(", ")}.`;
+    const contact = `Un empêchement ? Prévenez-nous en répondant à cet e-mail ou au ${contactInfo.phone}.`;
+    const greeting = `Bonjour ${order.customer.name},`;
+    const intro = `Petit rappel : votre commande ${order.reference} vous attend demain.`;
+
+    return {
+        to: order.customer.email,
+        replyTo,
+        subject: `Rappel : votre commande ${order.reference} vous attend demain — ${SITE_NAME}`,
+        text: [greeting, "", intro, "", ...pickupSummary(order), "", ...linesAsText(order), "", payment, contact, "", SITE_NAME].join(
+            "\n"
+        ),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([greeting, intro]) +
+            `<h2 style="font-size:16px;margin-top:20px">Retrait</h2>${paragraphs(pickupSummary(order))}` +
+            `<h2 style="font-size:16px;margin-top:20px">Votre commande</h2>${linesAsHtml(order)}` +
+            paragraphs([payment, contact]) +
+            `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
+/** Prévient le Rucher qu'un client a annulé sa commande depuis le lien de l'e-mail. */
+export function sellerCancellationEmail(order: Order, to: string): EmailMessage {
+    const intro = `${order.customer.name} a annulé sa commande ${order.reference}. Les pots suivis sont revenus dans le stock.`;
+    return {
+        to,
+        replyTo: order.customer.email,
+        subject: `Commande ${order.reference} annulée par le client — ${order.customer.name}`,
+        text: [intro, "", ...linesAsText(order), "", ...pickupSummary(order)].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([intro]) +
+            linesAsHtml(order) +
+            `<h2 style="font-size:16px;margin-top:20px">Retrait prévu</h2>${paragraphs(pickupSummary(order))}` +
+            `</div>`,
+    };
+}
+
+/** Récapitulatif envoyé au Rucher la veille d'un marché : quoi préparer, pour qui. */
+export function dailySummaryEmail(date: string, markets: MarketPreparation[], to: string, sheetUrl: string): EmailMessage {
+    const orderCount = markets.reduce((sum, market) => sum + market.slots.reduce((count, slot) => count + slot.orders.length, 0), 0);
+    const title = `À préparer pour ${formatPickupDate(date)}`;
+    const marketText = markets.flatMap((market) => [
+        `${market.point.name} : ${market.slots.reduce((count, slot) => count + slot.orders.length, 0)} commande(s), ${formatPrice(market.amount)} à encaisser`,
+        ...market.totals.map((total) => `- ${total.quantity} × ${total.name} (${total.weight})`),
+        ...market.slots.flatMap(({ slot, orders }) => [
+            `  ${formatSlot(slot)}`,
+            ...orders.map((order) => `    ${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${formatPrice(order.total)}`),
+        ]),
+        "",
+    ]);
+    const marketHtml = markets
+        .map(
+            (market) =>
+                `<h2 style="font-size:16px;margin-top:20px">${escapeHtml(market.point.name)}</h2>` +
+                `<p style="margin:0 0 6px">${escapeHtml(formatPrice(market.amount))} à encaisser</p>` +
+                `<table style="border-collapse:collapse">` +
+                market.totals
+                    .map(
+                        (total) =>
+                            `<tr><td style="padding:2px 12px 2px 0">${escapeHtml(total.name)} (${escapeHtml(total.weight)})</td>` +
+                            `<td style="padding:2px 0;text-align:right;font-weight:bold">${total.quantity}</td></tr>`
+                    )
+                    .join("") +
+                `</table>` +
+                market.slots
+                    .map(
+                        ({ slot, orders }) =>
+                            `<p style="margin:12px 0 4px;font-weight:bold">${escapeHtml(formatSlot(slot))}</p>` +
+                            paragraphs(
+                                orders.map(
+                                    (order) =>
+                                        `${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${formatPrice(order.total)}`
+                                )
+                            )
+                    )
+                    .join("")
+        )
+        .join("");
+
+    return {
+        to,
+        replyTo: to,
+        subject: `${title} : ${orderCount} commande${orderCount > 1 ? "s" : ""}`,
+        text: [title, "", ...marketText, `Fiche à imprimer : ${sheetUrl}`].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            `<h1 style="font-size:20px">${escapeHtml(title)}</h1>` +
+            marketHtml +
+            `<p style="margin:20px 0 0"><a href="${escapeHtml(sheetUrl)}">Ouvrir la fiche à imprimer</a></p>` +
             `</div>`,
     };
 }

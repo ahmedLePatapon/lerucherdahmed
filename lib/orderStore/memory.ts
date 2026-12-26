@@ -1,5 +1,6 @@
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
+import { parisToday, subtractYears } from "@/lib/parisTime";
 import {
     PICKUP_TRANSITIONS,
     tokenState,
@@ -9,14 +10,16 @@ import {
     type OrderFilter,
     type OrderStore,
     type PickupStatus,
+    type PurgeResult,
     type PendingOrderInput,
     type StoredOrder,
 } from "./types";
 
 interface Entry {
     order: StoredOrder;
-    tokenHash: string;
+    tokenHash: string | null;
     ipHash: string;
+    cancelTokenHash?: string;
 }
 
 /**
@@ -49,6 +52,7 @@ export class MemoryOrderStore implements OrderStore {
                 createdAt: now,
                 confirmedAt: null,
                 tokenExpiresAt,
+                reminderSentAt: null,
             },
         });
     }
@@ -189,5 +193,48 @@ export class MemoryOrderStore implements OrderStore {
             .filter((closure) => closure.date >= from)
             .sort((a, b) => a.date.localeCompare(b.date) || a.pointId.localeCompare(b.pointId))
             .map((closure) => ({ ...closure }));
+    }
+
+    async setCancelToken(orderId: string, tokenHash: string): Promise<void> {
+        const entry = this.entries.find((candidate) => candidate.order.id === orderId);
+        if (entry) entry.cancelTokenHash = tokenHash;
+    }
+
+    async findByCancelToken(tokenHash: string): Promise<StoredOrder | null> {
+        const entry = this.entries.find((candidate) => candidate.cancelTokenHash === tokenHash);
+        return entry ? structuredClone(entry.order) : null;
+    }
+
+    async setReminderSent(orderId: string, at: Date | null): Promise<boolean> {
+        const order = this.entries.find((entry) => entry.order.id === orderId)?.order;
+        if (!order || (at && order.reminderSentAt)) return false;
+        order.reminderSentAt = at;
+        return true;
+    }
+
+    async purge(now: Date): Promise<PurgeResult> {
+        const hours = (count: number) => now.getTime() - count * 3_600_000;
+        const before = this.entries.length;
+        this.entries = this.entries.filter(
+            ({ order }) =>
+                !(["en_attente", "expiree"].includes(order.status) && order.createdAt.getTime() < hours(48))
+        );
+
+        let ipCleared = 0;
+        let anonymized = 0;
+        const limit = subtractYears(parisToday(now), 3);
+        for (const entry of this.entries) {
+            if (entry.ipHash && entry.order.createdAt.getTime() < hours(24)) {
+                entry.ipHash = "";
+                ipCleared += 1;
+            }
+            if (entry.order.pickup.date < limit && entry.order.customer.email !== "") {
+                entry.order.customer = { name: "Client anonymisé", email: "", phone: "", note: "" };
+                entry.tokenHash = null;
+                entry.cancelTokenHash = undefined;
+                anonymized += 1;
+            }
+        }
+        return { deleted: before - this.entries.length, ipCleared, anonymized };
     }
 }

@@ -7,7 +7,7 @@ import { isIsoDate, orderContents, preparationSheet } from "@/lib/admin/orders";
 import { parisToday } from "@/lib/parisTime";
 import { BOOKED_STATUSES } from "@/lib/availability";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
-import { getOrderStore } from "@/lib/orderStore";
+import { getOrderStore, loadPickupPoints } from "@/lib/orderStore";
 import { formatPrice } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Préparation" };
@@ -29,7 +29,8 @@ export default async function PreparationPage({ searchParams }: { searchParams: 
         const toPickUp = (await store?.listOrders({ from: today, statuses: ["confirmee"] })) ?? [];
         upcoming = [...new Set(toPickUp.map((order) => order.pickup.date))].slice(0, 8);
         date ||= upcoming[0] ?? today;
-        sheet = preparationSheet((await store?.listOrders({ from: date, to: date, statuses: BOOKED_STATUSES })) ?? []);
+        const pointIds = (await loadPickupPoints()).map((point) => point.id);
+        sheet = preparationSheet((await store?.listOrders({ from: date, to: date, statuses: BOOKED_STATUSES })) ?? [], pointIds);
     } catch (error) {
         console.error("[admin] fiche de préparation", error);
         date ||= today;

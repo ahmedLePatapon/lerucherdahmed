@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ClosureForm } from "@/components/admin/ClosureForm";
 import { Notice } from "@/components/admin/Notice";
 import { requireAdmin } from "@/lib/admin/auth";
 import { MAX_SLOT_CAPACITY } from "@/lib/admin/forms";
 import { parisToday } from "@/lib/parisTime";
 import { availabilityWindow } from "@/lib/availability";
-import { formatPickupDate, formatSchedule, pickupPoints, pickupSettings, upcomingPickupDates } from "@/lib/data/pickup";
+import {
+    formatPickupDate,
+    formatSchedule,
+    pickupSettings,
+    upcomingPickupDates,
+    type StoredPickupPoint,
+} from "@/lib/data/pickup";
 import { getOrderStore } from "@/lib/orderStore";
 import type { Closure } from "@/lib/orderStore/types";
 import { removeClosure, updateSlotCapacity } from "../actions";
@@ -23,14 +30,15 @@ export default async function MarketsPage({ searchParams }: { searchParams: Sear
     const params = await searchParams;
     const store = getOrderStore();
 
-    let data: { closures: Closure[]; capacity: Record<string, number> } | null = null;
+    let data: { points: StoredPickupPoint[]; closures: Closure[]; capacity: Record<string, number> } | null = null;
     try {
         if (store) {
-            const [closures, availability] = await Promise.all([
+            const [points, closures, availability] = await Promise.all([
+                store.listPickupPoints(),
                 store.listClosures(parisToday()),
                 store.getAvailability(availabilityWindow()),
             ]);
-            data = { closures, capacity: availability.capacity };
+            data = { points, closures, capacity: availability.capacity };
         }
     } catch (error) {
         console.error("[admin] lecture des marchés", error);
@@ -38,15 +46,29 @@ export default async function MarketsPage({ searchParams }: { searchParams: Sear
 
     return (
         <>
-            <h1 className="mb-6 text-3xl font-extrabold">Marchés</h1>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
+                <h1 className="text-3xl font-extrabold">Marchés</h1>
+                <Link
+                    href="/admin/marches/nouveau"
+                    className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-bold text-neutral-dark hover:bg-primary-dark"
+                >
+                    Ajouter un marché
+                </Link>
+            </div>
+            <p className="mb-6 max-w-2xl text-text-muted">
+                Les marchés où les clients retirent leurs commandes. Un marché masqué n&apos;est plus proposé à la
+                commande ; ses commandes déjà passées restent.
+            </p>
             <Notice code={params.notice} />
 
             {data === null ? (
                 <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
                     Impossible de lire les réglages : la base de données n&apos;a pas répondu.
                 </p>
+            ) : data.points.length === 0 ? (
+                <p className="text-text-muted">Aucun marché pour le moment : ajoutez-en un pour ouvrir les commandes.</p>
             ) : (
-                pickupPoints.map((point) => {
+                data.points.map((point) => {
                     const closures = data.closures.filter((closure) => closure.pointId === point.id);
                     const closed = new Set(closures.map((closure) => closure.date));
                     const closable = upcomingPickupDates(point, new Date(), {
@@ -61,9 +83,21 @@ export default async function MarketsPage({ searchParams }: { searchParams: Sear
                             aria-labelledby={`marche-${point.id}`}
                             className="mb-8 rounded-xl border border-border-light bg-white p-6"
                         >
-                            <h2 id={`marche-${point.id}`} className="text-2xl font-bold">
-                                {point.name}
-                            </h2>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 id={`marche-${point.id}`} className="text-2xl font-bold">
+                                    {point.name}
+                                </h2>
+                                {point.visible ? null : (
+                                    <span className="rounded-full bg-gray-200 px-3 py-1 text-xs font-semibold">Masqué</span>
+                                )}
+                                <Link
+                                    href={`/admin/marches/${point.id}`}
+                                    aria-label={`Modifier : ${point.name}`}
+                                    className="ml-auto inline-flex h-10 items-center rounded-lg border-2 border-border-light px-4 text-sm font-bold hover:border-primary"
+                                >
+                                    Modifier
+                                </Link>
+                            </div>
                             <p className="mb-6 text-text-muted">
                                 {point.address} · <span className="first-letter:uppercase">{formatSchedule(point)}</span>
                             </p>

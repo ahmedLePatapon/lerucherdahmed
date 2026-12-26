@@ -3,8 +3,10 @@ import { isAdminEmail, isPublicAdminPath, safeAdminPath } from "@/lib/admin/conf
 import { closureReason, isUuid, optionalInteger, withNotice } from "@/lib/admin/forms";
 import { groupByDate, isIsoDate, orderContents, parseOrderQuery, preparationSheet } from "@/lib/admin/orders";
 import { parisToday } from "@/lib/parisTime";
-import { pickupPoints } from "@/lib/data/pickup";
+import { seedPickupPoints } from "@/lib/data/pickup";
 import type { OrderStatus, StoredOrder } from "@/lib/orderStore/types";
+
+const POINT_IDS = seedPickupPoints.map((point) => point.id);
 
 describe("accès à l'administration", () => {
     const env = { ADMIN_EMAILS: " Rucher@Example.fr , autre@example.fr" };
@@ -71,7 +73,7 @@ describe("formulaires", () => {
 
 describe("liste des commandes", () => {
     it("montre par défaut les commandes à retirer à partir d'aujourd'hui", () => {
-        expect(parseOrderQuery({}, "2026-12-23")).toMatchObject({
+        expect(parseOrderQuery({}, "2026-12-23", POINT_IDS)).toMatchObject({
             statusKey: "a-retirer",
             from: "2026-12-23",
             to: "",
@@ -80,11 +82,11 @@ describe("liste des commandes", () => {
     });
 
     it("lit les filtres de l'URL et ignore les valeurs inconnues", () => {
-        const pointId = pickupPoints[0].id;
+        const pointId = seedPickupPoints[0].id;
         expect(
-            parseOrderQuery({ statut: "toutes", marche: pointId, du: "", au: "2027-01-31" }, "2026-12-23").filter
+            parseOrderQuery({ statut: "toutes", marche: pointId, du: "", au: "2027-01-31" }, "2026-12-23", POINT_IDS).filter
         ).toEqual({ statuses: undefined, pointId, from: undefined, to: "2027-01-31" });
-        expect(parseOrderQuery({ statut: "inconnu", marche: "ailleurs", du: "hier" }, "2026-12-23")).toMatchObject({
+        expect(parseOrderQuery({ statut: "inconnu", marche: "ailleurs", du: "hier" }, "2026-12-23", POINT_IDS)).toMatchObject({
             statusKey: "a-retirer",
             pointId: "",
             from: "",
@@ -95,7 +97,7 @@ describe("liste des commandes", () => {
 let counter = 0;
 function stored(overrides: { pointId?: string; date?: string; slot?: string; status?: OrderStatus; lines?: [string, number][] }): StoredOrder {
     counter += 1;
-    const point = pickupPoints.find((candidate) => candidate.id === overrides.pointId) ?? pickupPoints[0];
+    const point = seedPickupPoints.find((candidate) => candidate.id === overrides.pointId) ?? seedPickupPoints[0];
     const lines = (overrides.lines ?? [["Miel d'Acacia", 1]]).map(([name, quantity]) => ({
         slug: name.toLowerCase().replace(/\W+/g, "-"),
         name,
@@ -124,7 +126,7 @@ function stored(overrides: { pointId?: string; date?: string; slot?: string; sta
 }
 
 describe("fiche de préparation", () => {
-    const [saturday, sunday] = pickupPoints;
+    const [saturday, sunday] = seedPickupPoints;
 
     it("totalise les pots par miel et range les commandes par créneau", () => {
         const sheet = preparationSheet([
@@ -134,9 +136,13 @@ describe("fiche de préparation", () => {
             stored({ status: "retiree", lines: [["Miel de Châtaignier", 3]] }),
             stored({ status: "annulee", lines: [["Miel d'Acacia", 9]] }),
             stored({ status: "en_attente", lines: [["Miel d'Acacia", 9]] }),
-        ]);
+        ], POINT_IDS);
 
+        // Les marchés suivent leur ordre d'affichage.
         expect(sheet.map((market) => market.point.id)).toEqual([saturday.id, sunday.id]);
+        expect(
+            preparationSheet([stored({ pointId: sunday.id }), stored({})], [sunday.id, saturday.id]).map((market) => market.point.id)
+        ).toEqual([sunday.id, saturday.id]);
         const [first] = sheet;
         expect(first.totals.map(({ name, quantity }) => [name, quantity])).toEqual([
             ["Miel d'Acacia", 3],

@@ -1,5 +1,4 @@
 import { BOOKED_STATUSES } from "@/lib/availability";
-import { pickupPoints } from "@/lib/data/pickup";
 import type { OrderFilter, OrderStatus, StoredOrder } from "@/lib/orderStore/types";
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -49,11 +48,11 @@ export interface OrderListQuery {
  * Filtres de la liste des commandes, lus dans l'URL. Par défaut : les
  * commandes à retirer, à partir d'aujourd'hui.
  */
-export function parseOrderQuery(params: SearchParams, today: string): OrderListQuery {
+export function parseOrderQuery(params: SearchParams, today: string, pointIds: readonly string[]): OrderListQuery {
     const status = single(params, "statut");
     const statusKey: StatusFilterKey = status && status in STATUS_FILTERS ? (status as StatusFilterKey) : "a-retirer";
     const marche = single(params, "marche") ?? "";
-    const pointId = pickupPoints.some((point) => point.id === marche) ? marche : "";
+    const pointId = pointIds.includes(marche) ? marche : "";
     const rawFrom = single(params, "du");
     const from = rawFrom === undefined ? today : isIsoDate(rawFrom) ? rawFrom : "";
     const rawTo = single(params, "au");
@@ -96,9 +95,10 @@ export interface MarketPreparation {
 /**
  * Fiche de préparation d'une journée : pour chaque marché, le total à
  * préparer par miel, puis les commandes créneau par créneau. Seules les
- * commandes confirmées (retirées ou non) comptent.
+ * commandes confirmées (retirées ou non) comptent. Les marchés suivent
+ * l'ordre de `pointIds` (ordre d'affichage des marchés).
  */
-export function preparationSheet(orders: StoredOrder[]): MarketPreparation[] {
+export function preparationSheet(orders: StoredOrder[], pointIds: readonly string[] = []): MarketPreparation[] {
     const booked = orders.filter((order) => (BOOKED_STATUSES as readonly string[]).includes(order.status));
     const byPoint = new Map<string, StoredOrder[]>();
     for (const order of booked) {
@@ -108,8 +108,8 @@ export function preparationSheet(orders: StoredOrder[]): MarketPreparation[] {
     }
 
     const rank = (pointId: string) => {
-        const index = pickupPoints.findIndex((point) => point.id === pointId);
-        return index === -1 ? pickupPoints.length : index;
+        const index = pointIds.indexOf(pointId);
+        return index === -1 ? pointIds.length : index;
     };
 
     return [...byPoint.entries()]

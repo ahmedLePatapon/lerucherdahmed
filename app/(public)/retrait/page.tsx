@@ -3,7 +3,8 @@ import Link from "next/link";
 import { CalendarClock, MapPin } from "lucide-react";
 import { pageMetadata } from "@/lib/seo";
 import { LegalArticle, LegalPageLayout } from "@/components/sections/LegalPageLayout";
-import { formatSchedule, pickupPoints, pickupSettings } from "@/lib/data/pickup";
+import { formatSchedule, pickupSettings } from "@/lib/data/pickup";
+import { visiblePickupPoints } from "@/lib/orderStore";
 import { salesTerms, sellerInfo } from "@/lib/data/sales";
 
 export const metadata: Metadata = pageMetadata({
@@ -21,7 +22,8 @@ const toc = [
     { href: "#retours", label: "Retours" },
 ];
 
-export default function RetraitPage() {
+export default async function RetraitPage() {
+    const pickupPoints = await visiblePickupPoints();
     return (
         <LegalPageLayout
             title="Retrait des commandes"

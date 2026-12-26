@@ -23,10 +23,18 @@ export async function loginLink() {
     return `/admin/connexion/lien?token_hash=${data.properties.hashed_token}&type=magiclink`;
 }
 
-/** Se connecte à l'administration ; la page arrive sur la liste des commandes. */
+/**
+ * Se connecte à l'administration ; la page arrive sur la liste des commandes.
+ * Supabase ne garde qu'un lien valable par compte : si un autre fichier de
+ * tests, en parallèle, en a demandé un entre-temps, on recommence.
+ */
 export async function signIn(page: Page) {
-    await page.goto(await loginLink());
-    await page.getByRole("button", { name: "Se connecter à l'administration" }).click();
+    for (let attempt = 1; ; attempt++) {
+        await page.goto(await loginLink());
+        await page.getByRole("button", { name: "Se connecter à l'administration" }).click();
+        await page.waitForURL(/\/admin(\/connexion\?erreur=lien)?$/);
+        if (!page.url().includes("erreur=lien") || attempt === 5) break;
+    }
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Commandes");
 }

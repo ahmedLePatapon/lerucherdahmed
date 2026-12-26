@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { StoredPickupPoint } from "@/lib/data/pickup";
 import type { CatalogProduct } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 
@@ -63,3 +64,20 @@ export const TINY_PNG = Uint8Array.from(
         "base64"
     )
 );
+
+/** Marché d'exemple, masqué : il n'est jamais proposé aux clients pendant les tests. */
+export function samplePickupPoint(overrides: Partial<StoredPickupPoint> = {}): StoredPickupPoint {
+    return {
+        id: `test-${randomUUID().slice(0, 8)}`,
+        name: "Marché de test",
+        address: "Place du test, 16000 Angoulême",
+        weekday: 3,
+        opens: "16:00",
+        closes: "19:00",
+        slotMinutes: 20,
+        details: "Stand des tests",
+        visible: false,
+        position: 999,
+        ...overrides,
+    };
+}

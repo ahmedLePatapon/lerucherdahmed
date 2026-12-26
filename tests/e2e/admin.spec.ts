@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
-import { formatPickupDate, pickupPoints } from "@/lib/data/pickup";
+import { formatPickupDate, seedPickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
 import {
     ensureAdminUser,
@@ -30,7 +30,7 @@ test.describe("administration", () => {
     test.describe.configure({ mode: "serial" });
 
     // Marchés, dates, créneaux et miel que les autres tests n'utilisent pas.
-    const [saturday, sunday] = pickupPoints;
+    const [saturday, sunday] = seedPickupPoints;
     const SLUG = "miel-toutes-fleurs";
     const saturdayDate = pickupCalendar(saturday, NO_RESTRICTIONS).dates[1];
     const sundayDate = pickupCalendar(sunday, NO_RESTRICTIONS).dates[2];

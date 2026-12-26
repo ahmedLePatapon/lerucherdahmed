@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { seedPickupPoints } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import type { OrderStore } from "@/lib/orderStore/types";
-import { TINY_PNG, sampleOrder, sampleProduct } from "./fixtures";
+import { TINY_PNG, sampleOrder, samplePickupPoint, sampleProduct } from "./fixtures";
 
 const NOW = new Date("2026-12-23T09:00:00Z");
 const HOUR = 3_600_000;
@@ -389,6 +390,48 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             await savePending(store, NOW, 24 * HOUR, { slugs: [ordered.slug, `autre-${randomUUID()}`] });
             expect(await store.deleteProduct(ordered.slug)).toBe("ordered");
             expect((await store.listProducts()).some((p) => p.slug === ordered.slug)).toBe(true);
+        });
+
+        it("contient les marchés de départ, dans l'ordre d'affichage", async () => {
+            const points = await makeStore().listPickupPoints();
+            for (const seed of seedPickupPoints) {
+                expect(points.find((point) => point.id === seed.id)).toEqual(seed);
+            }
+            const positions = points.map((point) => point.position);
+            expect(positions).toEqual([...positions].sort((a, b) => a - b));
+        });
+
+        it("ajoute et modifie un marché, sans changer son identifiant ni le réutiliser", async () => {
+            const store = makeStore();
+            const point = samplePickupPoint();
+            expect(await store.createPickupPoint(point)).toBe(true);
+            expect(await store.createPickupPoint({ ...point, name: "Doublon" })).toBe(false);
+            expect((await store.listPickupPoints()).find((p) => p.id === point.id)).toEqual(point);
+
+            const changed = { ...point, name: "Marché modifié", weekday: 5 as const, closes: "20:00", details: undefined };
+            expect(await store.updatePickupPoint(changed)).toBe(true);
+            expect((await store.listPickupPoints()).find((p) => p.id === point.id)).toEqual(changed);
+            expect(await store.updatePickupPoint(samplePickupPoint())).toBe(false);
+            expect(await store.deletePickupPoint(point.id)).toBe("deleted");
+        });
+
+        it("supprime un marché sans commande avec ses dates fermées, mais pas un marché commandé", async () => {
+            const store = makeStore();
+            const unused = samplePickupPoint();
+            await store.createPickupPoint(unused);
+            await store.addClosure({ pointId: unused.id, date: "2027-03-03", reason: "Test" });
+            await store.setSlotCapacity(unused.id, 2);
+            expect(await store.deletePickupPoint(unused.id)).toBe("deleted");
+            expect((await store.listPickupPoints()).some((p) => p.id === unused.id)).toBe(false);
+            expect((await store.listClosures("2027-01-01")).some((c) => c.pointId === unused.id)).toBe(false);
+            expect((await store.getAvailability({ from: "2027-03-01", to: "2027-03-31" })).capacity[unused.id]).toBeUndefined();
+            expect(await store.deletePickupPoint(unused.id)).toBe("not_found");
+
+            const ordered = samplePickupPoint();
+            await store.createPickupPoint(ordered);
+            await savePending(store, NOW, 24 * HOUR, { pointId: ordered.id });
+            expect(await store.deletePickupPoint(ordered.id)).toBe("ordered");
+            expect((await store.listPickupPoints()).some((p) => p.id === ordered.id)).toBe(true);
         });
 
         it("enregistre la photo d'un miel et ignore la suppression d'une image du site", async () => {

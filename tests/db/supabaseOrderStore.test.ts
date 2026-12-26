@@ -21,7 +21,7 @@ orderStoreContract("Supabase", () => SupabaseOrderStore.fromCredentials(url, sec
 describe("sécurité de la base", () => {
     const visitor = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-    it.each(["orders", "order_items", "stock", "closures", "pickup_capacity", "products"])(
+    it.each(["orders", "order_items", "stock", "closures", "pickup_capacity", "products", "pickup_points"])(
         "n'expose pas la table %s avec la clé publique",
         async (table) => {
             const read = await visitor.from(table).select("*").limit(1);
@@ -49,9 +49,11 @@ describe("sécurité de la base", () => {
         expect(purged.error?.message ?? "").toMatch(/permission denied/);
     });
 
-    it("ne laisse ni supprimer un miel ni envoyer de photo avec la clé publique", async () => {
+    it("ne laisse ni supprimer un miel ou un marché ni envoyer de photo avec la clé publique", async () => {
         const deleted = await visitor.rpc("delete_product", { p_slug: "miel-acacia" });
         expect(deleted.error?.message ?? "").toMatch(/permission denied/);
+        const deletedPoint = await visitor.rpc("delete_pickup_point", { p_id: "marche-1" });
+        expect(deletedPoint.error?.message ?? "").toMatch(/permission denied/);
         const upload = await visitor.storage.from("produits").upload("intrus.png", TINY_PNG, { contentType: "image/png" });
         expect(upload.error).not.toBeNull();
     });

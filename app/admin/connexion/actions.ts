@@ -60,6 +60,7 @@ export async function signInWithLink(formData: FormData): Promise<void> {
 
 export async function signOut(): Promise<void> {
     const supabase = await createAuthClient();
-    await supabase?.auth.signOut();
+    // « local » : ne déconnecte que cet appareil (le téléphone au marché ne coupe pas l'ordinateur).
+    await supabase?.auth.signOut({ scope: "local" });
     redirect(ADMIN_LOGIN_PATH);
 }

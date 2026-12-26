@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
+import type { StoredPickupPoint, Weekday } from "@/lib/data/pickup";
 import type { CatalogProduct, ProductBadge, ProductSeason, ProductTaste } from "@/lib/data/products";
 import {
     PICKUP_TRANSITIONS,
@@ -174,6 +175,51 @@ function toProductRow(product: CatalogProduct): ProductRow {
         featured: product.featured,
         visible: product.visible,
         position: product.position,
+    };
+}
+
+interface PickupPointRow {
+    id: string;
+    name: string;
+    address: string;
+    weekday: number;
+    opens: string;
+    closes: string;
+    slot_minutes: number;
+    details: string | null;
+    visible: boolean;
+    position: number;
+}
+
+const PICKUP_POINT_COLUMNS = "id, name, address, weekday, opens, closes, slot_minutes, details, visible, position";
+
+function toPickupPoint(row: PickupPointRow): StoredPickupPoint {
+    return {
+        id: row.id,
+        name: row.name,
+        address: row.address,
+        weekday: row.weekday as Weekday,
+        opens: row.opens,
+        closes: row.closes,
+        slotMinutes: row.slot_minutes,
+        details: row.details ?? undefined,
+        visible: row.visible,
+        position: row.position,
+    };
+}
+
+function toPickupPointRow(point: StoredPickupPoint): PickupPointRow {
+    return {
+        id: point.id,
+        name: point.name,
+        address: point.address,
+        weekday: point.weekday,
+        opens: point.opens,
+        closes: point.closes,
+        slot_minutes: point.slotMinutes,
+        details: point.details ?? null,
+        visible: point.visible,
+        position: point.position,
     };
 }
 
@@ -483,5 +529,40 @@ export class SupabaseOrderStore implements OrderStore {
         if (!path) return;
         const { error } = await bucket.remove([path]);
         if (error) fail("suppression de la photo", error);
+    }
+
+    async listPickupPoints(): Promise<StoredPickupPoint[]> {
+        const { data, error } = await this.db
+            .from("pickup_points")
+            .select(PICKUP_POINT_COLUMNS)
+            .order("position")
+            .order("name")
+            .returns<PickupPointRow[]>();
+        if (error) fail("lecture des marchés", error);
+        return (data ?? []).map(toPickupPoint);
+    }
+
+    async createPickupPoint(point: StoredPickupPoint): Promise<boolean> {
+        const { error } = await this.db.from("pickup_points").insert(toPickupPointRow(point));
+        if (error?.code === UNIQUE_VIOLATION) return false;
+        if (error) fail("ajout d'un marché", error);
+        return true;
+    }
+
+    async updatePickupPoint(point: StoredPickupPoint): Promise<boolean> {
+        const { id, ...changes } = toPickupPointRow(point);
+        const { data, error } = await this.db
+            .from("pickup_points")
+            .update({ ...changes, updated_at: new Date().toISOString() })
+            .eq("id", id)
+            .select("id");
+        if (error) fail("modification d'un marché", error);
+        return (data ?? []).length === 1;
+    }
+
+    async deletePickupPoint(id: string): Promise<DeleteProductResult> {
+        const { data, error } = await this.db.rpc("delete_pickup_point", { p_id: id });
+        if (error) fail("suppression d'un marché", error);
+        return data as DeleteProductResult;
     }
 }

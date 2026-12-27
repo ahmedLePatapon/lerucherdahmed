@@ -31,6 +31,10 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 En local (`npm run db:start`), les e-mails de connexion arrivent dans Mailpit : http://127.0.0.1:54324.
 
+### Données de démonstration (base locale seulement)
+
+`npm run db:demo` ajoute à la base locale des miels, des marchés et environ 70 commandes de clients variés : à préparer, retirées, pas venus, annulées, non confirmées. De quoi voir l'admin comme en vrai. `npm run db:demo -- --supprimer` les retire. Les données de démo se reconnaissent (miels et marchés « demo-… », clients en `@demo.exemple.fr`) et le reste de la base n'est pas touché. Le script refuse toute base qui n'est pas locale.
+
 ### Catalogue et photos (`/admin/produits`)
 
 La migration « catalogue » recopie dans la base les miels de `lib/data/products.ts`. Ensuite, le catalogue se modifie depuis l'administration : ce fichier ne sert plus que sans base de données (développement, tests).

@@ -111,6 +111,7 @@ npm run dev      # Serveur de développement
 npm run build    # Build de production
 npm start        # Lancer en production
 npm run lint     # Vérifier le code avec ESLint
+npm run db:demo  # Données de démo dans le Supabase local (--supprimer pour les retirer)
 ```
 
 ## 📝 License

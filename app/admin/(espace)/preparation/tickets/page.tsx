@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintButton } from "@/components/admin/PrintButton";
+import { TicketLine } from "@/components/admin/TicketLine";
 import { requireAdmin } from "@/lib/admin/auth";
 import { isIsoDate, preparationSheet } from "@/lib/admin/orders";
 import { toPreparationView, type PrepMarket } from "@/lib/admin/preparation";
@@ -81,11 +82,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
                                             </p>
                                             <ul className="my-3 space-y-1 border-t border-gray-300 pt-3">
                                                 {order.lines.map((line) => (
-                                                    <li key={line.slug} className="flex gap-2">
-                                                        <span aria-hidden="true" className="mt-1 inline-block h-4 w-4 shrink-0 border border-gray-500" />
-                                                        <span>
+                                                    <li key={line.slug}>
+                                                        <TicketLine date={date} orderId={order.id}>
                                                             <strong>{line.quantity} ×</strong> {line.name} ({line.weight})
-                                                        </span>
+                                                        </TicketLine>
                                                     </li>
                                                 ))}
                                             </ul>

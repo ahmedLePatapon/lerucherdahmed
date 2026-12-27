@@ -173,6 +173,8 @@ test.describe("administration", () => {
     test("les tickets à glisser dans les sacs reprennent chaque commande à retirer", async ({ page }) => {
         // Après le test précédent : Alice est à retirer, Bruno n'est pas venu.
         await page.goto(`/admin/preparation?date=${saturdayDate}`);
+        // « Sac prêt » coché sur la fiche : les cases de son ticket le sont aussi.
+        await page.getByRole("article", { name: "Commande de Alice Prépa" }).getByRole("checkbox", { name: "Sac prêt" }).check();
         await page.getByRole("link", { name: "Tickets à mettre dans les sacs" }).click();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Tickets du ${formatPickupDate(saturdayDate)}`);
         await expectAccessible(page);
@@ -181,6 +183,11 @@ test.describe("administration", () => {
         const alice = market.getByRole("article", { name: "Ticket de Alice Prépa" });
         await expect(alice).toContainText(/RA-\d{6}-AD\d{2}/);
         await expect(alice).toContainText("2 × Miel Toutes Fleurs (500g)");
+        const line = alice.getByRole("checkbox", { name: "2 × Miel Toutes Fleurs (500g)" });
+        await expect(line).toBeChecked();
+        // On peut toujours décocher (ou cocher) une case à la main avant d'imprimer.
+        await line.uncheck();
+        await expect(line).not.toBeChecked();
         await expect(alice).toContainText("À régler : 27,00 €");
         await expect(market.getByRole("article", { name: "Ticket de Bruno Prépa" })).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Imprimer les tickets" })).toBeVisible();

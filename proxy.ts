@@ -1,6 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { ADMIN_CODE_PATH, ADMIN_LOGIN_PATH, adminAuthConfig, isPublicAdminPath } from "@/lib/admin/config";
+import { CONSTRUCTION_PATH, isOpenDuringConstruction, isUnderConstruction } from "@/lib/construction";
+
+/**
+ * Le site public : en construction (SITE_EN_CONSTRUCTION=1), une page fermée
+ * renvoie vers la page d'attente. L'administration a ses propres règles.
+ */
+export async function proxy(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminProxy(request);
+    if (isUnderConstruction() && !isOpenDuringConstruction(pathname)) {
+        return NextResponse.redirect(new URL(CONSTRUCTION_PATH, request.url));
+    }
+    return NextResponse.next();
+}
 
 /**
  * Administration seulement : rafraîchit la session Supabase (les pages ne
@@ -8,7 +22,7 @@ import { ADMIN_CODE_PATH, ADMIN_LOGIN_PATH, adminAuthConfig, isPublicAdminPath }
  * ou vers la seconde étape (code de l'application d'authentification).
  * Chaque page et chaque action revérifient l'accès (lib/admin/auth).
  */
-export async function proxy(request: NextRequest) {
+async function adminProxy(request: NextRequest) {
     let response = NextResponse.next({ request });
     const config = adminAuthConfig();
 
@@ -48,5 +62,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/admin", "/admin/:path*"],
+    // Tout sauf les fichiers de Next et les images : le mode construction concerne chaque page.
+    matcher: ["/((?!_next/static|_next/image|images/|favicon.ico).*)"],
 };

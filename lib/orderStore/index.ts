@@ -19,16 +19,24 @@ const globalStores = globalThis as typeof globalThis & {
  * - Supabase dès que NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY sont définies ;
  * - sinon en mémoire, en développement et dans les tests (ORDER_EMAIL_DRY_RUN=1) ;
  * - sinon nulle part : en production sans base, les commandes en ligne sont indisponibles.
+ *
+ * L'instance est gardée d'une requête à l'autre. En développement, si le code
+ * du magasin a changé depuis, elle est recréée : sinon `next dev` garderait
+ * l'ancienne, sans les fonctions ajoutées depuis.
  */
 export function getOrderStore(env: Env = process.env): OrderStore | null {
     const url = env.NEXT_PUBLIC_SUPABASE_URL;
     const secretKey = env.SUPABASE_SECRET_KEY;
     if (url && secretKey) {
-        globalStores.__supabaseOrderStore ??= SupabaseOrderStore.fromCredentials(url, secretKey);
+        if (!(globalStores.__supabaseOrderStore instanceof SupabaseOrderStore)) {
+            globalStores.__supabaseOrderStore = SupabaseOrderStore.fromCredentials(url, secretKey);
+        }
         return globalStores.__supabaseOrderStore;
     }
     if (env.ORDER_EMAIL_DRY_RUN === "1" || env.NODE_ENV !== "production") {
-        globalStores.__memoryOrderStore ??= new MemoryOrderStore();
+        if (!(globalStores.__memoryOrderStore instanceof MemoryOrderStore)) {
+            globalStores.__memoryOrderStore = new MemoryOrderStore();
+        }
         return globalStores.__memoryOrderStore;
     }
     return null;

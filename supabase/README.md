@@ -31,6 +31,15 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 En local (`npm run db:start`), les e-mails de connexion arrivent dans Mailpit : http://127.0.0.1:54324.
 
+#### Double vérification (Google Authenticator)
+
+Après le lien reçu par e-mail, l'administration demande le code à 6 chiffres de Google Authenticator (ou d'une application équivalente). Sans ce code, aucune page ni action de l'administration n'est accessible : le serveur exige une session de niveau « aal2 ».
+
+- **Activer en production** : **Authentication → Multi-Factor** (ou **Sign In / Providers → Multi-Factor**), « Authenticator app (TOTP) » activé. C'est le réglage par défaut des projets Supabase. En local, il est activé dans `config.jsonc` (`auth.mfa.totp`).
+- **Première connexion** : la page affiche un QR code à scanner. Sur le téléphone lui-même, le lien « ouvrir dans l'application » ou la clé affichée font la même chose. On valide avec un premier code.
+- **Téléphone perdu ou changé** : **Authentication → Users**, ouvrir le compte, supprimer l'application (« MFA factors »). À la connexion suivante, la page propose de configurer à nouveau Google Authenticator.
+- Valider le code ferme les autres sessions du compte restées à la première étape. Les sessions déjà validées ne sont pas touchées.
+
 ### Données de démonstration (base locale seulement)
 
 `npm run db:demo` ajoute à la base locale des miels, des marchés et environ 70 commandes de clients variés : à préparer, retirées, pas venus, annulées, non confirmées. De quoi voir l'admin comme en vrai. `npm run db:demo -- --supprimer` les retire. Les données de démo se reconnaissent (miels et marchés « demo-… », clients en `@demo.exemple.fr`) et le reste de la base n'est pas touché. Le script refuse toute base qui n'est pas locale.

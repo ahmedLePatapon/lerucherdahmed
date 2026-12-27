@@ -82,7 +82,7 @@ test.describe("administration", () => {
         const link = await loginLink();
         await page.goto(link);
         await page.getByRole("button", { name: "Se connecter à l'administration" }).click();
-        await expect(page).toHaveURL(/\/admin$/);
+        await expect(page).toHaveURL(/\/admin\/connexion\/code$/);
 
         await context.clearCookies();
         await page.goto(link);

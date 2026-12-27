@@ -1,7 +1,7 @@
 "use client";
 
 import { Phone, Search } from "lucide-react";
-import { useMemo, useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { setPickupStatusInline } from "@/app/admin/(espace)/actions";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { bagItem, useChecklist } from "@/components/admin/useChecklist";

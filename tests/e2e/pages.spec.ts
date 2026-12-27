@@ -80,6 +80,16 @@ test("une page inconnue renvoie une 404 qui ramène vers le site", async ({ page
     await expect(page).toHaveURL(/\/$/);
 });
 
+test("la page en construction montre l'abeille au chantier, sans indexation", async ({ page }) => {
+    await page.goto("/en-construction");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notre abeille est en plein chantier…");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('img[src*="abeille-chantier"]')).toBeVisible();
+
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+});
+
 test("la carte de visite donne les prochains marchés et le contact à enregistrer", async ({ page }) => {
     await page.goto("/carte");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Le Rucher d'Ahmed");

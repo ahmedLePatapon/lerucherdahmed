@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { sellerInfo } from "../../lib/data/sales";
 import { collectErrors, sitePaths } from "./helpers";
 
 test.describe("toutes les pages", () => {
@@ -50,6 +51,37 @@ test("aucun lien interne n'est cassé", async ({ page }) => {
         if (response.status() >= 400) broken.push(`${link} → ${response.status()}`);
     }
     expect(broken).toEqual([]);
+});
+
+test("aucune page ne reprend les anciennes informations ni les mentions interdites sur le miel", async ({ page }) => {
+    test.slow();
+    const forbidden = /\bSARL\b|Avignon|privacy@|Touvre|DLUO|Client(e)? vérifié|100 ?% (pur|naturel)|miels? (naturels?|purs?)\b|index glycémique|bienfaits|enzymes|\b1998\b|\b201[23]\b|plus de (25|dix) ans|agronom/i;
+    for (const path of sitePaths) {
+        const html = await (await page.request.get(path)).text();
+        expect(html.match(forbidden)?.[0], path).toBeUndefined();
+    }
+});
+
+test("la politique de confidentialité donne l'identité et l'adresse des mentions légales", async ({ page }) => {
+    await page.goto("/politique-de-confidentialite");
+    const contact = page.locator("#contact");
+    await expect(contact.getByText(sellerInfo.address)).toBeVisible();
+    await expect(contact.getByRole("link", { name: "Nous écrire" })).toHaveAttribute("href", `mailto:${sellerInfo.email}`);
+});
+
+test("les fiches miel tiennent dans la largeur d'un téléphone et n'affichent pas d'onglet vide", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/nos-miels/miel-acacia");
+    await expect(page.getByRole("region", { name: "Détails du miel" })).toHaveCount(0);
+
+    await page.goto("/nos-miels/miel-printemps");
+    const details = page.getByRole("region", { name: "Détails du miel" });
+    for (const tab of await details.getByRole("button").all()) {
+        const box = await tab.boundingBox();
+        expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    }
+    await details.getByRole("button", { name: "Caractéristiques" }).click();
+    await expect(details.getByRole("row", { name: "Durabilité minimale 24 mois" })).toBeVisible();
 });
 
 test("les ancres de la table des matières existent", async ({ page }) => {

@@ -74,13 +74,7 @@ export default async function ProductPage({ params }: Params) {
                 </div>
             </section>
 
-            <section className="py-16 bg-background-light">
-                <div className="max-w-7xl mx-auto px-4 lg:px-8">
-                    <div className="bg-white p-6 rounded-md shadow">
-                        <ProductTabs apiculteurNote={product.apiculteurNote} specs={product.specs} nutrition={product.nutrition} productName={product.name} />
-                    </div>
-                </div>
-            </section>
+            <ProductTabs apiculteurNote={product.apiculteurNote} specs={product.specs} nutrition={product.nutrition} />
 
             <ProductsGrid title="Vous aimerez aussi" subtitle="D'autres miels sélectionnés pour vous" showViewAll={false} limit={3} />
         </>

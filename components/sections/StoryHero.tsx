@@ -12,7 +12,7 @@ export function StoryHero({
     badge,
     title = "Une Histoire de Passion,",
     titleHighlight = "au Rythme des Abeilles",
-    description = "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une pureté absolue.",
+    description = "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une qualité irréprochable.",
     className = "",
 }: StoryHeroProps) {
     return (

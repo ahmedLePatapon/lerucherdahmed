@@ -84,17 +84,17 @@ const rencontres: Rencontre[] = [
         slug: "histoire-passion",
         title: "Une Histoire de Passion,",
         titleHighlight: "au Rythme des Abeilles",
-        badge: "Depuis 2012",
-        description: "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une pureté absolue.",
+        badge: "Depuis 2020",
+        description: "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une qualité irréprochable.",
         backgroundImage: "/images/rucher/ahmed-inspection.jpg",
         chapterStory: {
             badge: "Chapitre 1",
             title: "La Genèse d'une Vocation",
             content: {
                 paragraphs: [
-                    "Tout a commencé il y a plus de dix ans. Ahmed, alors ingénieur en agronomie, cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré.",
+                    "Tout a commencé en 2020. Ahmed cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré.",
                     "Le bourdonnement incessant, l'organisation parfaite de la colonie, et cette alchimie mystérieuse qui transforme le nectar en or liquide... Ce qui n'était qu'un passe-temps est rapidement devenu une évidence.",
-                    "Quittant sa carrière, Ahmed a décidé de consacrer sa vie à comprendre et protéger ces sentinelles de l'environnement. Le \"Rucher d'Ahmed\" était né, avec une promesse simple : ne jamais compromettre la qualité pour la quantité."
+                    "Ahmed a alors décidé de s'engager pour comprendre et protéger ces sentinelles de l'environnement. Le \"Rucher d'Ahmed\" était né, avec une promesse simple : ne jamais compromettre la qualité pour la quantité."
                 ]
             },
             image: {
@@ -134,8 +134,8 @@ const rencontres: Rencontre[] = [
             titleHighlight: "Purement Artisanal",
             content: {
                 paragraphs: [
-                    "De la ruche au pot, chaque étape est réalisée à la main dans notre miellerie. Nous pratiquons l'extraction à froid, une méthode lente qui préserve toutes les qualités nutritionnelles et gustatives du miel.",
-                    "Notre miel n'est ni chauffé, ni pasteurisé, ni mélangé. Il est le reflet pur et intact de la flore environnante au moment de la récolte. C'est pourquoi chaque lot est unique, avec ses propres nuances de couleur et de saveur."
+                    "De la ruche au pot, chaque étape est réalisée à la main dans notre miellerie. Nous pratiquons l'extraction à froid, une méthode lente qui préserve les arômes du miel.",
+                    "Notre miel n'est ni chauffé, ni pasteurisé, ni mélangé. Il est le reflet de la flore environnante au moment de la récolte. C'est pourquoi chaque lot est unique, avec ses propres nuances de couleur et de saveur."
                 ]
             },
             ctaText: "Découvrir nos miels",
@@ -148,7 +148,7 @@ const rencontres: Rencontre[] = [
                 },
                 {
                     title: "L'Extraction",
-                    description: "Par force centrifuge uniquement, sans jamais chauffer le miel pour ne pas dégrader ses enzymes naturels.",
+                    description: "Par force centrifuge uniquement, sans jamais chauffer le miel, pour garder ses arômes.",
                     opacity: 0.6
                 },
                 {
@@ -203,7 +203,7 @@ const rencontres: Rencontre[] = [
             sections: [
                 {
                     type: "text",
-                    content: "Tout a commencé il y a plus de dix ans. Ahmed, alors ingénieur en agronomie, cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré."
+                    content: "Tout a commencé en 2020. Ahmed cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré."
                 },
                 {
                     type: "quote",
@@ -222,14 +222,14 @@ const rencontres: Rencontre[] = [
         slug: "premier-miel",
         title: "La Première Récolte,",
         titleHighlight: "un Moment Magique",
-        badge: "Été 2013",
+        badge: "Récolte 2020",
         description: "Le récit émouvant de cette première extraction de miel qui a marqué le début d'une aventure extraordinaire.",
         backgroundImage: "/images/rucher/miel-transparence.jpg",
         content: {
             sections: [
                 {
                     type: "text",
-                    content: "Ce matin d'août 2013 restera gravé à jamais dans ma mémoire. Après des mois d'attente, les premières hausses étaient enfin prêtes pour la récolte."
+                    content: "Ce matin de 2020 restera gravé à jamais dans ma mémoire. Après des mois d'attente, les premières hausses étaient enfin prêtes pour la récolte."
                 },
                 {
                     type: "text",

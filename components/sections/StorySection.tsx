@@ -30,16 +30,16 @@ export function StorySection() {
                         <h2 className="text-3xl md:text-4xl font-bold text-text-main">Une Rencontre, Une Vocation</h2>
                         <div className="space-y-4 text-text-muted leading-relaxed">
                             <p>
-                                Tout a commencé en 1998, lorsqu&apos;Ahmed, ingénieur agronome de formation, a découvert l&apos;apiculture lors d&apos;un stage en Charente. Ce qui devait être une simple expérience professionnelle s&apos;est transformé en passion dévorante.
+                                Tout a commencé en 2020, lorsqu&apos;Ahmed a découvert l&apos;apiculture. Ce qui devait être une simple expérience s&apos;est transformé en passion dévorante.
                             </p>
                             <p>
-                                Aujourd&apos;hui, avec plus de 25 ans d&apos;expérience, Ahmed gère ses ruches avec une philosophie simple : respecter le rythme des abeilles et ne prélever que le surplus de miel, sans jamais compromettre la santé de ses colonies.
+                                Aujourd&apos;hui, Ahmed gère ses ruches avec une philosophie simple : respecter le rythme des abeilles et ne prélever que le surplus de miel, sans jamais compromettre la santé de ses colonies.
                             </p>
                         </div>
 
                         <div className="bg-background-light p-6 rounded-xl border-l-4 border-primary lg:hidden">
                             <p className="text-text-main italic">&ldquo;Je ne suis pas le propriétaire de mes ruches, je n&apos;en suis que le gardien.&rdquo;</p>
-                            <p className="text-text-muted text-sm mt-2">— Ahmed, Apiculteur depuis 1998</p>
+                            <p className="text-text-muted text-sm mt-2">— Ahmed, Apiculteur depuis 2020</p>
                         </div>
 
                         <Link href="/rencontre/histoire-passion" className="inline-flex items-center text-text-main hover:text-primary-ink transition-colors group w-fit font-bold decoration-2 underline-offset-4">

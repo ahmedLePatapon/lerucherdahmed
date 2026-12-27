@@ -67,11 +67,11 @@ export function HeroSection({
                     <div className="flex flex-wrap gap-6 mt-4">
                         <div className="flex items-center gap-2 text-white/80">
                             <Leaf size={20} className="text-primary" />
-                            <span className="text-sm font-medium">100% Naturel</span>
+                            <span className="text-sm font-medium">Récolté en Charente</span>
                         </div>
                         <div className="flex items-center gap-2 text-white/80">
                             <MapPin size={20} className="text-primary" />
-                            <span className="text-sm font-medium">Production Locale</span>
+                            <span className="text-sm font-medium">Vente directe</span>
                         </div>
                     </div>
                 </div>

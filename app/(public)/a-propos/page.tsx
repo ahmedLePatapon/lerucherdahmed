@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { PageHeader } from "../../../components/sections/PageHeader";
 import { StorySection } from "../../../components/sections/StorySection";
-import { TestimonialsSection } from "../../../components/sections/TestimonialsSection";
 import { CTASection } from "../../../components/sections/CTASection";
 
 
@@ -19,10 +18,6 @@ export default function AboutPage() {
 
             <section className="py-12">
                 <StorySection />
-            </section>
-
-            <section className="py-12">
-                <TestimonialsSection />
             </section>
 
             <section className="py-12">

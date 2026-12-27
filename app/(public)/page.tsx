@@ -8,7 +8,6 @@ import {
   FeaturesSection,
   ProductsGrid,
   StorySection,
-  TestimonialsSection,
   CTASection,
 } from "@/components/sections";
 
@@ -37,7 +36,6 @@ export default async function HomePage() {
       <FeaturesSection />
       <ProductsGrid />
       <StorySection />
-      <TestimonialsSection />
       <CTASection />
     </>
   );

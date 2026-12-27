@@ -2,14 +2,14 @@ export const whyOurHoneyContent = {
     seo: {
         title: "Pourquoi choisir notre miel artisanal et local",
         description:
-            "Découvrez un miel 100 % naturel, local et durable, produit par un apiculteur récoltant respectueux des abeilles.",
+            "Découvrez un miel local et durable, produit par un apiculteur récoltant respectueux des abeilles.",
     },
     hero: {
         title: "Pourquoi choisir notre miel artisanal et local ?",
         subtitle:
-            "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique et naturel.",
+            "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique.",
         description:
-            "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique et naturel.",
+            "Une apiculture respectueuse des abeilles et de l’environnement pour un miel authentique.",
         backgroundImage: "/images/rucher/ruches-nature.jpg",
         cta: {
             label: "Découvrir notre méthode",
@@ -29,9 +29,9 @@ export const whyOurHoneyContent = {
     values: [
         {
             icon: "Leaf",
-            title: "100 % Naturel",
+            title: "Sans aucun ajout",
             description:
-                "Aucun ajout, aucun traitement chimique. Un miel brut, non chauffé, riche en arômes et bienfaits.",
+                "Rien n'est ajouté ni retiré : un miel non chauffé, riche en arômes.",
         },
         {
             icon: "MapPin",
@@ -52,7 +52,7 @@ export const whyOurHoneyContent = {
             {
                 title: "Miel non chauffé",
                 text:
-                    "La cristallisation naturelle est respectée afin de préserver enzymes et qualités nutritionnelles.",
+                    "Le miel cristallise à son rythme et garde ses arômes.",
             },
             {
                 title: "Extraction douce",

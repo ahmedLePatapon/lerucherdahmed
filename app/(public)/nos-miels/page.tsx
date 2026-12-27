@@ -10,7 +10,7 @@ import { catalogWithStock } from "@/lib/orderStore";
 export const metadata: Metadata = pageMetadata({
     title: "Nos Miels",
     description:
-        "Découvrez notre gamme de miels artisanaux : acacia, châtaignier, printemps, colza et toutes fleurs. 100% naturel, récolté en Charente.",
+        "Découvrez notre gamme de miels artisanaux : acacia, châtaignier, printemps, colza et toutes fleurs. Récoltés et mis en pot en Charente.",
     path: "/nos-miels",
     image: { url: "/images/og/nos-miels.jpg", width: 1200, height: 630, alt: "Pot de miel toutes fleurs du Rucher d'Ahmed" },
 });
@@ -18,15 +18,15 @@ export const metadata: Metadata = pageMetadata({
 const advantages = [
     {
         icon: Leaf,
-        title: "100% Pur & Naturel",
+        title: "Sans aucun ajout",
         description:
-            "Nos miels sont récoltés et mis en pot sans aucun traitement ni ajout. La pureté à l’état brut.",
+            "Nos miels sont récoltés et mis en pot sans rien ajouter ni retirer.",
     },
     {
         icon: Award,
         title: "Qualité Artisanale",
         description:
-            "Chaque pot est le fruit d'un savoir-faire transmis et perfectionné depuis plus de 25 ans.",
+            "Chaque pot est le fruit d'un savoir-faire perfectionné depuis 2020.",
     },
     {
         icon: Store,

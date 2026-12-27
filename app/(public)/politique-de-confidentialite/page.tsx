@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
+import { sellerInfo } from "@/lib/data/sales";
 // Page Politique de Confidentialité - Le Rucher d'Ahmed
 import { Accordion } from "@/components/ui/Accordion"
 import { InfoCard } from "@/components/ui/InfoCard"
 import { CookiePreferences } from "@/components/sections/CookiePreferences"
 import { RightsList } from "@/components/sections/RightsList"
-import { ContactDPO } from "@/components/sections/ContactDPO"
+import { ContactPrivacy } from "@/components/sections/ContactPrivacy"
 import { TableOfContents } from "@/components/sections/TableOfContents"
 import { HeroSectionP } from "@/components/sections/HeroSectionP"
 
@@ -22,7 +23,7 @@ const items = [
     { href: "#data-usage", label: "Usage & Finalités" },
     { href: "#cookies", label: "Cookies & Traceurs" },
     { href: "#rights", label: "Vos droits (RGPD)" },
-    { href: "#contact", label: "Contact DPO" },
+    { href: "#contact", label: "Nous écrire" },
 ];
 
 import type { AccordionItem } from "@/components/ui/Accordion";
@@ -78,12 +79,12 @@ export default function PolitiqueConfidentialitePage() {
                             title="Politique de"
                             highlight="Confidentialité"
                             description="Chez Le Rucher d'Ahmed, la transparence est notre priorité. Découvrez comment nous protégeons vos données personnelles lorsque vous dégustez nos miels."
-                            date="23 décembre 2026"
+                            date="27 décembre 2026"
                         />
                         {/* Intro */}
                         <div>
                             <p className="text-lg leading-relaxed text-gray-800">
-                                Cette politique de confidentialité décrit les pratiques de <strong className="text-brand-main">Le Rucher d&apos;Ahmed SARL</strong> concernant la collecte, l&apos;utilisation et la divulgation de vos informations que nous recueillons lorsque vous utilisez notre site web. En accédant au service, vous consentez à la collecte et à l&apos;utilisation de vos informations conformément à cette politique de confidentialité.
+                                Cette politique de confidentialité décrit les pratiques de <strong className="text-brand-main">{sellerInfo.name}</strong>, micro-entreprise exploitée par {sellerInfo.owner}, concernant la collecte, l&apos;utilisation et la divulgation de vos informations que nous recueillons lorsque vous utilisez notre site web. En accédant au service, vous consentez à la collecte et à l&apos;utilisation de vos informations conformément à cette politique de confidentialité.
                             </p>
                         </div>
                         {/* Accordéons collecte des données */}
@@ -98,7 +99,6 @@ export default function PolitiqueConfidentialitePage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <InfoCard type="order" />
                                 <InfoCard type="support" />
-                                <InfoCard type="marketing" />
                                 <InfoCard type="analytics" />
                             </div>
                         </section>
@@ -110,9 +110,9 @@ export default function PolitiqueConfidentialitePage() {
                         <section id="rights" className="scroll-mt-28">
                             <RightsList />
                         </section>
-                        {/* Contact DPO */}
+                        {/* Contact pour les données */}
                         <section id="contact" className="scroll-mt-28">
-                            <ContactDPO />
+                            <ContactPrivacy />
                         </section>
                     </article>
                 </div>

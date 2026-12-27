@@ -292,4 +292,18 @@ test.describe("administration", () => {
         await expect(capacity).toHaveValue("2");
         expect((await store().getAvailability({ from: saturdayDate, to: saturdayDate })).capacity[saturday.id]).toBe(2);
     });
+
+    test("la carte de visite se montre et se partage depuis l'administration", async ({ page, context }) => {
+        await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+        await page.goto("/admin");
+        await page.getByRole("navigation", { name: "Administration" }).getByRole("link", { name: "Carte de visite" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Carte de visite");
+        await expect(page.getByRole("img", { name: "QR code de la carte de visite" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Partager" })).toBeVisible();
+
+        await page.getByRole("button", { name: "Copier le lien" }).click();
+        await expect(page.getByRole("status")).toContainText("Lien copié");
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://lerucherdahmed.fr/carte");
+        await expectAccessible(page);
+    });
 });

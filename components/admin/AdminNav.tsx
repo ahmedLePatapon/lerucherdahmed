@@ -11,6 +11,7 @@ const LINKS = [
     { href: "/admin/produits", label: "Produits" },
     { href: "/admin/stock", label: "Stock" },
     { href: "/admin/marches", label: "Marchés" },
+    { href: "/admin/carte", label: "Carte de visite" },
 ];
 
 export function AdminNav() {

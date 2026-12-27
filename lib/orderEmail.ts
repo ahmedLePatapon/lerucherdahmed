@@ -1,3 +1,4 @@
+import type { ContactMessage } from "@/lib/contact";
 import { contactInfo } from "@/lib/data/contact";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
@@ -327,6 +328,22 @@ export function sellerWithdrawalEmail(withdrawal: WithdrawalDeclaration, to: str
     };
 }
 
+/** Message du formulaire de contact, envoyé au Rucher. */
+export function contactEmail({ name, email, message }: ContactMessage, to: string): EmailMessage {
+    const sender = [`Nom : ${name}`, `E-mail : ${email}`];
+    return {
+        to,
+        replyTo: email,
+        subject: `Message de ${name} depuis le site`,
+        text: [...sender, "", message].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs(sender) +
+            `<p style="margin:16px 0 0;white-space:pre-wrap">${escapeHtml(message)}</p>` +
+            `</div>`,
+    };
+}
+
 /** Montant à encaisser d'une commande, avec la remise s'il y en a une. */
 function dueLabel(order: { total: number; discountPercent: number }): string {
     return order.discountPercent > 0 ? `${formatPrice(amountDue(order))} (remise ${order.discountPercent} %)` : formatPrice(order.total);
@@ -415,11 +432,11 @@ export async function sendEmail(
     fetchImpl: typeof fetch = fetch
 ): Promise<void> {
     if (config.dryRun) {
-        console.info(`[commande] e-mail non envoyé (dry run) à ${message.to} : ${message.subject}`);
+        console.info(`[e-mail] non envoyé (dry run) à ${message.to} : ${message.subject}`);
         return;
     }
     if (!config.apiKey) {
-        throw new Error("RESEND_API_KEY manquante : impossible d'envoyer l'e-mail de commande.");
+        throw new Error("RESEND_API_KEY manquante : impossible d'envoyer l'e-mail.");
     }
 
     const response = await fetchImpl("https://api.resend.com/emails", {

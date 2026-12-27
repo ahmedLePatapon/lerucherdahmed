@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowRight, Leaf, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -21,10 +22,8 @@ export function HeroSection({
         <section className="relative min-h-screen flex items-center pt-20 bg-background-dark">
             <div className="absolute inset-0 z-0">
                 <div className="absolute inset-0 bg-linear-to-r from-background-dark/90 via-background-dark/70 to-transparent z-10" />
-                <div
-                    className="w-full h-full bg-cover bg-center"
-                    style={backgroundImage ? { backgroundImage: `url('${backgroundImage}')` } : undefined}
-                />
+                {/* Décor en haut de page : chargé en priorité, à la taille de l'écran. */}
+                {backgroundImage && <Image src={backgroundImage} alt="" fill preload sizes="100vw" className="object-cover" />}
             </div>
 
             <div className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 w-full py-20">

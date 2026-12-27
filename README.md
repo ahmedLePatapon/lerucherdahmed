@@ -1,127 +1,80 @@
 # 🐝 Le Rucher d'Ahmed
 
-Site web officiel du **Rucher d'Ahmed** — Miels artisanaux récoltés avec soin en Charente, directement du producteur.
+Site du **Rucher d'Ahmed** : miels récoltés en Charente, commandés en ligne et retirés sur les marchés.
 
-## 📖 À propos du projet
+## Ce que fait le site
 
-Application web Next.js présentant notre exploitation apicole, nos miels artisanaux et notre approche durable de l'apiculture. Le site permet aux visiteurs de découvrir nos produits, nos ruchers et notre histoire.
+- **Catalogue** : les miels, leur fiche détaillée et leur stock.
+- **Commande avec retrait** : le client choisit ses pots, un marché, une date et un créneau, puis confirme par un lien reçu par e-mail. Il paie au retrait.
+- **Annulation et rétractation en ligne** : `/commander/annuler` (lien de l'e-mail) et `/retractation`.
+- **Contact** : le formulaire envoie un e-mail au Rucher.
+- **Administration** (`/admin`) : commandes, préparation, clients, rétractations, produits, stock, marchés et carte de visite.
+- **Tâche quotidienne** : rappels de la veille, récapitulatif de préparation et purge des données personnelles.
 
-## ✨ Fonctionnalités principales
+## Technologies
 
-- **Catalogue de miels** : Présentation détaillée de nos différents miels (acacia, châtaignier, toutes fleurs, etc.)
-- **Nos ruchers** : Découverte de nos emplacements et terroirs en Charente
-- **Notre apiculture** : Explication de nos pratiques apicoles responsables
-- **Histoire & rencontres** : Présentation de notre parcours et nos valeurs
-- **Interface d'administration** : Gestion des produits et commandes
-- **Design responsive** : Optimisé pour tous les appareils
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (base, photos, connexion à l'administration), Resend (e-mails), Vercel (hébergement, mesure d'audience, tâche quotidienne).
 
-## 🛠️ Technologies utilisées
+## Démarrer
 
-- **Framework** : [Next.js 16](https://nextjs.org/) (App Router)
-- **Language** : TypeScript
-- **Styling** : [Tailwind CSS v4](https://tailwindcss.com/)
-- **UI Components** :
-  - Lucide React (icônes)
-  - clsx & tailwind-merge (gestion des classes)
-- **React** : Version 19.2.3
-
-## 🚀 Installation et démarrage
-
-### Prérequis
-
-- Node.js 20+
-- npm, yarn, pnpm ou bun
-
-### Installation
+Il faut Node.js 22 (voir `.nvmrc`) et npm.
 
 ```bash
-# Cloner le repository
-git clone https://github.com/ahmedLePatapon/lerucherdahmed.git
-
-# Se déplacer dans le dossier
-cd lerucherdahmed
-
-# Installer les dépendances
 npm install
-```
-
-### Lancement en développement
-
-```bash
 npm run dev
 ```
 
-Ouvrir [http://localhost:3000](http://localhost:3000) dans votre navigateur.
+Le site s'ouvre sur http://localhost:3000. Sans aucun réglage, les commandes restent en mémoire et les e-mails ne partent pas : la console indique seulement leur destinataire et leur objet.
 
-### Build de production
+### Avec la base de données
+
+Il faut aussi Docker.
 
 ```bash
+npm run db:start   # démarre Supabase en local et applique les migrations
+npm run db:demo    # ajoute des données de démonstration (facultatif)
+```
+
+Copier ensuite `.env.example` en `.env.local` et y mettre l'adresse et les clés affichées par `npx supabase status`. L'administration a besoin de ces réglages et d'un compte : voir [`supabase/README.md`](supabase/README.md).
+
+Après avoir récupéré une nouvelle migration : `npx supabase migration up`. Après un changement de `supabase/config.jsonc` : `npm run db:stop`, puis `npm run db:start`.
+
+## Vérifier
+
+```bash
+npm run lint
+npm run typecheck
+npm run deadcode      # code inutilisé
+npm test              # tests unitaires
+npm run test:db       # tests de la base (Supabase local démarré)
 npm run build
-npm start
+npm run test:e2e      # tests dans un navigateur, après le build
+npm run test:e2e:db   # les mêmes avec la base, administration comprise
 ```
 
-## 📁 Structure du projet
+La première fois, installer le navigateur des tests : `npx playwright install chromium`. GitHub lance toutes ces vérifications sur chaque pull request.
+
+## Mettre en ligne
+
+1. Créer le projet Supabase et envoyer les migrations : voir [`supabase/README.md`](supabase/README.md).
+2. Vérifier le domaine d'envoi dans Resend.
+3. Renseigner sur Vercel les variables décrites dans [`.env.example`](.env.example).
+4. Remplacer les « [à compléter] » de `lib/data/sales.ts`, dont le médiateur de la consommation.
+
+## Organisation
 
 ```
-lerucherdahmed/
-├── app/                      # Routes Next.js (App Router)
-│   ├── (public)/            # Pages publiques
-│   │   ├── page.tsx         # Page d'accueil
-│   │   ├── nos-miels/       # Catalogue de miels
-│   │   ├── nos-ruchers/     # Présentation des ruchers
-│   │   ├── notre-apiculture/ # Nos pratiques apicoles
-│   │   ├── a-propos/        # À propos
-│   │   └── rencontre/       # Pages de rencontres
-│   └── admin/               # Interface d'administration
-├── components/              # Composants React réutilisables
-│   ├── sections/           # Sections de page (Hero, Features, etc.)
-│   ├── cards/              # Cartes de contenu
-│   └── admin/              # Composants d'administration
-├── lib/                     # Utilitaires et données
-│   ├── data/               # Données statiques (miels, ruchers, etc.)
-│   └── auth.ts             # Authentification
-├── design/                  # Prototypes HTML statiques
-├── public/                  # Assets statiques
-└── plans/                   # Documentation et plans
+app/(public)/   pages du site
+app/admin/      administration
+app/api/cron/   tâche quotidienne
+components/     composants React
+lib/            règles métier, e-mails, accès à la base (lib/orderStore)
+lib/data/       textes et données de départ (miels, marchés, coordonnées, conditions de vente)
+supabase/       migrations et réglages de la base
+tests/          tests unitaires, de la base et de navigateur
+design/         maquettes HTML d'origine
 ```
 
-## 🎨 Design
+## Licence
 
-Le design utilise une palette de couleurs naturelles et chaleureuses :
-
-- **Primaire** : Tons ambrés (miel)
-- **Secondaire** : Turquoise doux
-- **Typographie** : Plus Jakarta Sans (corps) et Playfair Display (titres)
-
-Les prototypes HTML statiques sont disponibles dans le dossier `/design`.
-
-## 🌍 Pages principales
-
-- `/` - Accueil
-- `/nos-miels` - Catalogue de nos miels
-- `/nos-ruchers` - Présentation de nos ruchers et terroirs
-- `/notre-apiculture` - Nos méthodes et pratiques
-- `/a-propos` - Notre histoire
-- `/contact` - Nous contacter
-
-## 🔧 Scripts disponibles
-
-```bash
-npm run dev      # Serveur de développement
-npm run build    # Build de production
-npm start        # Lancer en production
-npm run lint     # Vérifier le code avec ESLint
-npm run db:demo  # Données de démo dans le Supabase local (--supprimer pour les retirer)
-```
-
-## 📝 License
-
-Ce projet est privé et appartient au Rucher d'Ahmed.
-
-## 📧 Contact
-
-Pour toute question : [Le Rucher d'Ahmed](https://lerucherdahmed.fr)
-
----
-
-Fait avec 🐝 et 🍯 en Charente
+Projet privé, propriété du Rucher d'Ahmed.

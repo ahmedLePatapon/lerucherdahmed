@@ -53,7 +53,7 @@ export default async function ContactPage() {
                         </li>
                     </ul>
 
-                    <ContactForm email={email} />
+                    <ContactForm turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
                 </div>
 
                 <div>

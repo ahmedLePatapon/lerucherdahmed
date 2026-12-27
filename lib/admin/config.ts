@@ -7,6 +7,14 @@ type Env = Record<string, string | undefined>;
 
 export const ADMIN_LOGIN_PATH = "/admin/connexion";
 export const ADMIN_CONFIRM_PATH = "/admin/connexion/lien";
+/** Seconde étape : le code de l'application d'authentification (Google Authenticator…). */
+export const ADMIN_CODE_PATH = "/admin/connexion/code";
+
+/** Code à 6 chiffres saisi, sans les espaces ; null s'il n'a pas la bonne forme. */
+export function readAuthenticatorCode(value: FormDataEntryValue | null): string | null {
+    const code = typeof value === "string" ? value.replace(/\s/g, "") : "";
+    return /^\d{6}$/.test(code) ? code : null;
+}
 
 /** URL et clé publique Supabase, nécessaires à la connexion ; null si l'une manque. */
 export function adminAuthConfig(env: Env = process.env): { url: string; publishableKey: string } | null {

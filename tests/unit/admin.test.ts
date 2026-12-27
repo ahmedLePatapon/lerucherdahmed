@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdminEmail, isPublicAdminPath, safeAdminPath } from "@/lib/admin/config";
+import { isAdminEmail, isPublicAdminPath, readAuthenticatorCode, safeAdminPath } from "@/lib/admin/config";
 import { closureReason, isUuid, optionalInteger, withNotice } from "@/lib/admin/forms";
 import { groupByDate, isIsoDate, orderContents, parseOrderQuery, preparationSheet } from "@/lib/admin/orders";
 import { parisToday } from "@/lib/parisTime";
@@ -26,8 +26,17 @@ describe("accès à l'administration", () => {
     it("n'ouvre sans session que les pages de connexion", () => {
         expect(isPublicAdminPath("/admin/connexion")).toBe(true);
         expect(isPublicAdminPath("/admin/connexion/lien")).toBe(true);
+        expect(isPublicAdminPath("/admin/connexion/code")).toBe(true);
         expect(isPublicAdminPath("/admin")).toBe(false);
         expect(isPublicAdminPath("/admin/connexionx")).toBe(false);
+    });
+
+    it("lit le code à 6 chiffres de l'application d'authentification", () => {
+        expect(readAuthenticatorCode("123456")).toBe("123456");
+        expect(readAuthenticatorCode(" 123 456 ")).toBe("123456");
+        for (const invalid of ["12345", "1234567", "12345a", "", null]) {
+            expect(readAuthenticatorCode(invalid)).toBeNull();
+        }
     });
 
     it("ne renvoie qu'à une page de l'administration après une action", () => {

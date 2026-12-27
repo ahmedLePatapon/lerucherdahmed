@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
-import { ADMIN_LOGIN_PATH, adminAuthConfig, isAdminEmail } from "./config";
+import { ADMIN_CODE_PATH, ADMIN_LOGIN_PATH, adminAuthConfig, isAdminEmail } from "./config";
 
 /**
  * Client Supabase lié aux cookies de la requête, pour la connexion seulement :
@@ -28,18 +28,33 @@ export async function createAuthClient() {
     });
 }
 
-/** L'administrateur connecté, ou null. La session est vérifiée auprès de Supabase. */
-export const getAdmin = cache(async (): Promise<{ email: string } | null> => {
+/**
+ * Session d'administration : adresse autorisée, et si la seconde étape (le code
+ * de l'application d'authentification) a été passée. null sans session valable.
+ */
+export const getAdminSession = cache(async (): Promise<{ email: string; verified: boolean } | null> => {
     const supabase = await createAuthClient();
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getUser();
     if (error || !isAdminEmail(data.user?.email)) return null;
-    return { email: data.user!.email! };
+    // Le niveau (« aal2 » après le code) est lu dans le jeton que getUser vient de faire vérifier par Supabase.
+    const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    return { email: data.user!.email!, verified: level?.currentLevel === "aal2" };
 });
 
-/** À appeler en tête de chaque page et de chaque action de l'administration. */
+/** L'administrateur connecté, ses deux étapes passées, ou null. */
+export const getAdmin = cache(async (): Promise<{ email: string } | null> => {
+    const session = await getAdminSession();
+    return session?.verified ? { email: session.email } : null;
+});
+
+/**
+ * À appeler en tête de chaque page et de chaque action de l'administration :
+ * sans session, retour à la connexion ; sans le code, retour à la seconde étape.
+ */
 export async function requireAdmin(): Promise<{ email: string }> {
-    const admin = await getAdmin();
-    if (!admin) redirect(ADMIN_LOGIN_PATH);
-    return admin;
+    const session = await getAdminSession();
+    if (!session) redirect(ADMIN_LOGIN_PATH);
+    if (!session.verified) redirect(ADMIN_CODE_PATH);
+    return { email: session.email };
 }

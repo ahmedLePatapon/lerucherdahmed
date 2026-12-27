@@ -71,6 +71,6 @@ La migration « marchés » recopie dans la base les marchés de `lib/data/picku
 Chaque jour, la tâche :
 - envoie le rappel aux clients qui retirent leur commande le lendemain ;
 - envoie au Rucher le récapitulatif de préparation, avec le lien vers la fiche à imprimer ;
-- purge les données : demandes jamais confirmées après 48 h, adresse IP brouillée après 24 h, coordonnées 3 ans après le retrait.
+- purge les données : demandes jamais confirmées après 48 h, adresse IP brouillée après 24 h, coordonnées 3 ans après le retrait, rétractations 3 ans après la déclaration.
 
 Cet appel quotidien à la base empêche aussi le projet Supabase gratuit d'être mis en pause.

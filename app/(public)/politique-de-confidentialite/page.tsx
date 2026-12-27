@@ -49,6 +49,12 @@ const itemsAccordion: AccordionItem[] = [
             "Lorsque vous vous rétractez en ligne, nous enregistrons votre nom, votre adresse e-mail, la référence de la commande, la date et l'heure de votre déclaration. Ces informations servent à vous envoyer un accusé de réception, à vous rembourser et à prouver que votre demande a été traitée. Elles sont supprimées au bout de 3 ans.",
     },
     {
+        icon: "mail",
+        title: "Formulaire de contact",
+        content:
+            "Lorsque vous nous écrivez depuis la page Contact, votre nom, votre adresse e-mail et votre message nous sont envoyés par e-mail, via notre prestataire Resend, et servent seulement à vous répondre. Le site ne les enregistre pas dans sa base de données.",
+    },
+    {
         icon: "credit_card",
         title: "Paiement",
         content:
@@ -60,7 +66,7 @@ const itemsAccordion: AccordionItem[] = [
         content:
             "Pour empêcher les robots d'utiliser les formulaires de commande et de rétractation, nous limitons le nombre de demandes par adresse e-mail et par adresse IP. Votre adresse IP est enregistrée avec votre demande sous une forme brouillée, qui ne permet pas de la retrouver, et effacée au bout de 24 heures. Elle n'est utilisée à aucune autre fin."
             + (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-                ? " Les formulaires sont également protégés par Cloudflare Turnstile, une vérification anti-robot sans cookie publicitaire, qui traite des informations techniques sur votre navigateur."
+                ? " Les formulaires, celui de contact compris, sont également protégés par Cloudflare Turnstile, une vérification anti-robot sans cookie publicitaire, qui traite des informations techniques sur votre navigateur."
                 : ""),
     },
     {

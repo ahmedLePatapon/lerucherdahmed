@@ -126,18 +126,47 @@ test.describe("administration", () => {
         expect((await store().getAvailability({ from: saturdayDate, to: saturdayDate })).stock[SLUG]).toBe(10);
     });
 
-    test("la fiche de préparation totalise les pots par marché", async ({ page }) => {
+    test("la fiche de préparation sert à préparer les sacs puis à noter les retraits", async ({ page }) => {
+        // Pots déjà commandés ce jour-là (la base locale peut contenir d'autres commandes).
+        const already = (await store().listOrders({ pointId: saturday.id, from: saturdayDate, to: saturdayDate, statuses: ["confirmee", "retiree", "non_retiree"] }))
+            .flatMap((order) => order.lines)
+            .filter((line) => line.slug === SLUG)
+            .reduce((sum, line) => sum + line.quantity, 0);
         const first = await confirmedOrder(saturday, saturdayDate, "Alice Prépa");
         await confirmedOrder(saturday, saturdayDate, "Bruno Prépa");
 
         await page.goto(`/admin/preparation?date=${saturdayDate}`);
         await expectAccessible(page);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Préparation du ${formatPickupDate(saturdayDate)}`);
+        await expect(page.getByRole("link", { name: "Préparation", exact: true })).toHaveAttribute("aria-current", "page");
         const market = page.getByRole("region", { name: saturday.name });
-        await expect(market.getByRole("row", { name: /Miel Toutes Fleurs 500g 4/ })).toBeVisible();
-        await expect(market.getByText("Alice Prépa")).toBeVisible();
-        await expect(market.getByText(first)).toBeVisible();
-        await expect(page.getByRole("button", { name: "Imprimer" })).toBeVisible();
+
+        // 1. Les pots à sortir : 2 commandes de 2 pots en plus ; la case reste cochée après rechargement.
+        const jars = market.getByRole("checkbox", { name: `Miel Toutes Fleurs (500g) : ${already + 4} pots` });
+        await jars.check();
+        const alice = market.getByRole("article", { name: "Commande de Alice Prépa" });
+        await expect(alice).toContainText("2 ×");
+        await expect(alice).toContainText(first);
+        await expect(alice.getByRole("link", { name: "0612345678" })).toHaveAttribute("href", "tel:0612345678");
+        await alice.getByRole("checkbox", { name: "Sac prêt" }).check();
+        await page.reload();
+        await expect(jars).toBeChecked();
+        await expect(alice.getByRole("checkbox", { name: "Sac prêt" })).toBeChecked();
+
+        // Au marché : on retrouve le client, puis on note le retrait sans quitter la page.
+        await page.getByRole("searchbox", { name: "Chercher un client" }).fill("alice");
+        await expect(market.getByRole("article")).toHaveCount(1);
+        await alice.getByRole("button", { name: "Marquer retirée : Alice Prépa" }).click();
+        await expect(alice).toContainText("Retirée");
+        await expect.poll(async () => (await store().listOrders({ pointId: saturday.id, from: saturdayDate, to: saturdayDate })).find((o) => o.reference === first)?.status).toBe("retiree");
+        await expect(page.getByRole("searchbox", { name: "Chercher un client" })).toHaveValue("alice");
+
+        await alice.getByRole("button", { name: "Remettre « à retirer » : Alice Prépa" }).click();
+        await expect(alice.getByRole("button", { name: "Marquer retirée : Alice Prépa" })).toBeVisible();
+        await page.getByRole("searchbox", { name: "Chercher un client" }).fill("");
+        await market.getByRole("button", { name: "Pas venu : Bruno Prépa" }).click();
+        await expect(market.getByRole("article", { name: "Commande de Bruno Prépa" })).toContainText("Non retirée");
+        await expectAccessible(page);
     });
 
     test("le stock modifié est appliqué au site", async ({ page }) => {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/admin/Notice";
 import { LoyaltyBadge } from "@/components/admin/LoyaltyBadge";
+import { ReviewRequestButton } from "@/components/admin/ReviewRequestButton";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { requireAdmin } from "@/lib/admin/auth";
 import { previousPickupsCounter } from "@/lib/admin/customers";
@@ -263,6 +264,9 @@ function OrderActions({ order, back }: { order: StoredOrder; back: string }) {
 
     return (
         <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-border-light pt-4">
+            {order.status === "retiree" ? (
+                <ReviewRequestButton orderId={order.id} reference={order.reference} requested={order.reviewRequestedAt !== null} />
+            ) : null}
             {order.status === "confirmee" ? (
                 <>
                     <StatusButton order={order} back={back} status="retiree" label="Retirée" primary />

@@ -1,4 +1,4 @@
-import { User, Truck, CreditCard, Copyright, Server, FileUser, Cookie, Store, BarChart2, Undo2, Mail } from "lucide-react";
+import { User, Truck, CreditCard, Copyright, Server, FileUser, Cookie, Store, BarChart2, Star, Undo2, Mail } from "lucide-react";
 
 // mapping des icônes disponibles
 const iconMap = {
@@ -11,6 +11,7 @@ const iconMap = {
     file_user: FileUser,
     store: Store,
     chart: BarChart2,
+    star: Star,
     undo: Undo2,
     mail: Mail,
 } as const;

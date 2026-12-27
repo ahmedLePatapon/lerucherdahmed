@@ -22,6 +22,8 @@ export interface PrepOrder {
     amountDue: number;
     /** Commandes déjà retirées par ce client avant celle-ci (fidélité). */
     previousPickups: number;
+    /** Demande d'avis déjà envoyée. */
+    reviewRequested: boolean;
 }
 
 export interface PrepMarket {
@@ -62,6 +64,7 @@ export function toPreparationView(
                 discountPercent: order.discountPercent,
                 amountDue: amountDue(order),
                 previousPickups: previousPickups(order),
+                reviewRequested: order.reviewRequestedAt !== null,
             })),
         })),
     }));

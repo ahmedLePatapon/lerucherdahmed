@@ -38,6 +38,13 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
     "marche-introuvable": { text: "Ce marché n'existe plus.", tone: "error" },
     capacite: { text: "Capacité enregistrée.", tone: "ok" },
     reouverture: { text: "Date rouverte : elle est de nouveau proposée aux clients.", tone: "ok" },
+    "avis-publie": { text: "Avis publié sur la fiche du miel.", tone: "ok" },
+    "avis-refuse": { text: "Avis refusé et client prévenu du motif par e-mail.", tone: "ok" },
+    "avis-refuse-mail-echec": {
+        text: "Avis refusé, mais l'e-mail au client n'a pas pu partir : indiquez-lui le motif par téléphone.",
+        tone: "error",
+    },
+    "avis-inchange": { text: "Cet avis a déjà été traité, ou n'existe plus.", tone: "error" },
     invalide: { text: "Valeur refusée : vérifiez le formulaire.", tone: "error" },
     erreur: { text: "La base de données n'a pas répondu. Réessayez dans un instant.", tone: "error" },
 };

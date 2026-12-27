@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { setDiscountInline, setPickupStatusInline } from "@/app/admin/(espace)/actions";
 import { DueAmount, LoyaltyBadge } from "@/components/admin/LoyaltyBadge";
+import { ReviewRequestButton } from "@/components/admin/ReviewRequestButton";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { bagItem, useChecklist } from "@/components/admin/useChecklist";
 import { matchesSearch, type PrepMarket, type PrepOrder } from "@/lib/admin/preparation";
@@ -194,6 +195,7 @@ function OrderCard({ order, bagReady, onToggleBag }: { order: PrepOrder; bagRead
                     </>
                 )}
             </div>
+            {done ? <ReviewRequestButton orderId={order.id} reference={order.reference} requested={order.reviewRequested} /> : null}
             {error ? (
                 <p role="alert" className="text-sm text-red-800">
                     {error}

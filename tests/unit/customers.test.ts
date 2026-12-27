@@ -17,6 +17,7 @@ function order(email: string, date: string, status: OrderStatus, overrides: Part
         confirmedAt: new Date(),
         tokenExpiresAt: null,
         reminderSentAt: null,
+        reviewRequestedAt: null,
         discountPercent: 0,
         ...rest,
     };

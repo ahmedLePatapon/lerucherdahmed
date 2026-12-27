@@ -5,6 +5,7 @@ import { salesTerms } from "@/lib/data/sales";
 import { amountDue, formatPrice, type Order } from "@/lib/orders";
 import type { MarketPreparation } from "@/lib/admin/orders";
 import { cancellationDeadline, formatDeadline } from "@/lib/orderCancellation";
+import { REFUSAL_REASONS, REVIEW_LINK_DAYS, formatRating, type RefusalReason, type ReviewInput, type StoredReview } from "@/lib/reviews";
 import type { WithdrawalInput } from "@/lib/orderStore/types";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH, formatWithdrawalDate } from "@/lib/withdrawals";
@@ -275,6 +276,28 @@ export function sellerCancellationEmail(order: EmailOrder, to: string): EmailMes
     };
 }
 
+/** Demande d'avis, envoyée par l'apiculteur une fois la commande retirée. */
+export function reviewRequestEmail(order: Order, reviewUrl: string, replyTo: string): EmailMessage {
+    const greeting = `Bonjour ${order.customer.name},`;
+    const intro = `Merci pour votre commande ${order.reference}, retirée le ${formatPickupDate(order.pickup.date)} au ${order.pickup.point.name}. Qu'avez-vous pensé de nos miels ?`;
+    const ask = "Votre avis, bon ou mauvais, aide les prochains clients à choisir. Cela prend une minute.";
+    const validity = `Ce lien est personnel et valable ${REVIEW_LINK_DAYS} jours. Nous ne vous enverrons pas d'autre demande pour cette commande.`;
+
+    return {
+        to: order.customer.email,
+        replyTo,
+        subject: `Votre avis sur nos miels — ${SITE_NAME}`,
+        text: [greeting, "", intro, ask, "", reviewUrl, "", validity, "", SITE_NAME].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([greeting, intro, ask]) +
+            `<p style="margin:20px 0"><a href="${escapeHtml(reviewUrl)}" style="display:inline-block;background:#F2B705;color:#1C1C1C;font-weight:bold;padding:12px 20px;border-radius:8px;text-decoration:none">Donner mon avis</a></p>` +
+            paragraphs([validity]) +
+            `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
 type WithdrawalDeclaration = Pick<WithdrawalInput, "name" | "reference" | "email" | "now">;
 
 /** Contenu de la déclaration, avec sa date et son heure : la preuve à garder par le client et le Rucher. */
@@ -306,6 +329,43 @@ export function withdrawalReceiptEmail(withdrawal: WithdrawalDeclaration, replyT
             paragraphs([greeting, intro]) +
             `<h2 style="font-size:16px;margin-top:20px">Votre déclaration</h2>${paragraphs(withdrawalSummary(withdrawal))}` +
             `<h2 style="font-size:16px;margin-top:20px">Et maintenant ?</h2>${paragraphs([...next, contact])}` +
+            `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
+/** Prévient le Rucher que des avis attendent d'être relus. */
+export function sellerReviewEmail(order: Order, reviews: ReviewInput[], to: string, adminUrl: string): EmailMessage {
+    const intro = `${order.customer.name} a donné son avis sur la commande ${order.reference}. Relisez-le pour le publier.`;
+    const lines = reviews.map(
+        (review) => `${review.productName} : ${formatRating(review.rating)}/5${review.comment ? ` — « ${review.comment} »` : ""}`
+    );
+    return {
+        to,
+        replyTo: order.customer.email,
+        subject: `Nouvel avis à relire — ${order.customer.name}`,
+        text: [intro, "", ...lines, "", adminUrl].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([intro, ...lines]) +
+            `<p style="margin:16px 0 0"><a href="${escapeHtml(adminUrl)}">Relire les avis</a></p>` +
+            `</div>`,
+    };
+}
+
+/** Informe le client que son avis n'est pas publié, et pourquoi. */
+export function refusedReviewEmail(review: StoredReview, reason: RefusalReason, replyTo: string): EmailMessage {
+    const greeting = `Bonjour ${review.order.customerName},`;
+    const intro = `Votre avis sur « ${review.productName} » n'est pas affiché sur notre site, pour la raison suivante : ${REFUSAL_REASONS[reason]}.`;
+    const contact = "Une question, ou une nouvelle version à nous proposer ? Répondez simplement à cet e-mail.";
+    return {
+        to: review.order.customerEmail,
+        replyTo,
+        subject: `Votre avis sur « ${review.productName} » — ${SITE_NAME}`,
+        text: [greeting, "", intro, "", contact, "", SITE_NAME].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([greeting, intro, contact]) +
             `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
             `</div>`,
     };

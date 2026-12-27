@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { collectErrors, sitePaths } from "./helpers";
 
@@ -64,7 +65,17 @@ test("les ancres de la table des matières existent", async ({ page }) => {
     }
 });
 
-test("une page inconnue renvoie une 404", async ({ page }) => {
-    expect((await page.goto("/cette-page-n-existe-pas"))?.status()).toBe(404);
-    expect((await page.goto("/nos-miels/miel-inconnu"))?.status()).toBe(404);
+test("une page inconnue renvoie une 404 qui ramène vers le site", async ({ page }) => {
+    for (const path of ["/cette-page-n-existe-pas", "/nos-miels/miel-inconnu"]) {
+        expect((await page.goto(path))?.status(), path).toBe(404);
+        await expect(page).toHaveTitle(/introuvable/);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cette abeille s'est égarée…");
+        await expect(page.getByRole("banner")).toBeVisible();
+    }
+
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+
+    await page.getByRole("link", { name: "Retourner à l'accueil" }).click();
+    await expect(page).toHaveURL(/\/$/);
 });

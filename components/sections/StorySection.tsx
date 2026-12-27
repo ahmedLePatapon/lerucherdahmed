@@ -30,7 +30,7 @@ export function StorySection() {
                         <h2 className="text-3xl md:text-4xl font-bold text-text-main">Une Rencontre, Une Vocation</h2>
                         <div className="space-y-4 text-text-muted leading-relaxed">
                             <p>
-                                Tout a commencé en 2020, lorsqu&apos;Ahmed, ingénieur agronome de formation, a découvert l&apos;apiculture. Ce qui devait être une simple expérience s&apos;est transformé en passion dévorante.
+                                Tout a commencé en 2020, lorsqu&apos;Ahmed a découvert l&apos;apiculture. Ce qui devait être une simple expérience s&apos;est transformé en passion dévorante.
                             </p>
                             <p>
                                 Aujourd&apos;hui, Ahmed gère ses ruches avec une philosophie simple : respecter le rythme des abeilles et ne prélever que le surplus de miel, sans jamais compromettre la santé de ses colonies.

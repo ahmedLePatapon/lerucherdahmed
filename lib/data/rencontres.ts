@@ -92,9 +92,9 @@ const rencontres: Rencontre[] = [
             title: "La Genèse d'une Vocation",
             content: {
                 paragraphs: [
-                    "Tout a commencé en 2020. Ahmed, alors ingénieur en agronomie, cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré.",
+                    "Tout a commencé en 2020. Ahmed cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré.",
                     "Le bourdonnement incessant, l'organisation parfaite de la colonie, et cette alchimie mystérieuse qui transforme le nectar en or liquide... Ce qui n'était qu'un passe-temps est rapidement devenu une évidence.",
-                    "Quittant sa carrière, Ahmed a décidé de consacrer sa vie à comprendre et protéger ces sentinelles de l'environnement. Le \"Rucher d'Ahmed\" était né, avec une promesse simple : ne jamais compromettre la qualité pour la quantité."
+                    "Ahmed a alors décidé de s'engager pour comprendre et protéger ces sentinelles de l'environnement. Le \"Rucher d'Ahmed\" était né, avec une promesse simple : ne jamais compromettre la qualité pour la quantité."
                 ]
             },
             image: {
@@ -203,7 +203,7 @@ const rencontres: Rencontre[] = [
             sections: [
                 {
                     type: "text",
-                    content: "Tout a commencé en 2020. Ahmed, alors ingénieur en agronomie, cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré."
+                    content: "Tout a commencé en 2020. Ahmed cherchait à renouer avec le concret, le vivant. C'est en installant sa première ruche au fond de son jardin que la fascination a opéré."
                 },
                 {
                     type: "quote",
@@ -222,14 +222,14 @@ const rencontres: Rencontre[] = [
         slug: "premier-miel",
         title: "La Première Récolte,",
         titleHighlight: "un Moment Magique",
-        badge: "Premier miel",
+        badge: "Récolte 2020",
         description: "Le récit émouvant de cette première extraction de miel qui a marqué le début d'une aventure extraordinaire.",
         backgroundImage: "/images/rucher/miel-transparence.jpg",
         content: {
             sections: [
                 {
                     type: "text",
-                    content: "Ce matin-là restera gravé à jamais dans ma mémoire. Après des mois d'attente, les premières hausses étaient enfin prêtes pour la récolte."
+                    content: "Ce matin de 2020 restera gravé à jamais dans ma mémoire. Après des mois d'attente, les premières hausses étaient enfin prêtes pour la récolte."
                 },
                 {
                     type: "text",

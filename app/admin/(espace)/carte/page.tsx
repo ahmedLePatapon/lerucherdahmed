@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = { title: "Carte de visite" };
+export const dynamic = "force-dynamic";
 
 const CARD_URL = `${SITE_URL}/carte`;
 

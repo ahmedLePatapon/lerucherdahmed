@@ -14,6 +14,14 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 2. Envoyer les migrations : `npx supabase link`, puis `npx supabase db push`.
 3. Sur Vercel, renseigner `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (voir `.env.example`).
 
+Supabase ne donne plus aucun droit automatique sur les nouvelles tables. Une migration qui crée une table doit donc finir par :
+
+```sql
+alter table public.ma_table enable row level security;
+revoke all on table public.ma_table from anon, authenticated;
+grant select, insert, update, delete on table public.ma_table to service_role;
+```
+
 ### Connexion à l'administration (`/admin`)
 
 1. **Authentication → Users → Add user** : créer le compte avec l'adresse de l'apiculteur. Les inscriptions publiques restent fermées.

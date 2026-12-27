@@ -226,6 +226,9 @@ function toPickupPointRow(point: StoredPickupPoint): PickupPointRow {
     };
 }
 
+/** Supabase renvoie au plus 1 000 lignes par requête (réglage « max_rows »). */
+const PAGE_SIZE = 1000;
+
 /** Code Postgres d'une valeur unique déjà prise. */
 const UNIQUE_VIOLATION = "23505";
 
@@ -389,18 +392,26 @@ export class SupabaseOrderStore implements OrderStore {
     }
 
     async listOrders({ from, to, statuses, pointId }: OrderFilter): Promise<StoredOrder[]> {
-        let query = this.db.from("orders").select(ORDER_COLUMNS);
-        if (from) query = query.gte("pickup_date", from);
-        if (to) query = query.lte("pickup_date", to);
-        if (statuses) query = query.in("status", [...statuses]);
-        if (pointId) query = query.eq("pickup_point_id", pointId);
-        const { data, error } = await query
-            .order("pickup_date")
-            .order("pickup_slot")
-            .order("created_at")
-            .returns<OrderRow[]>();
-        if (error) fail("liste des commandes", error);
-        return (data ?? []).map(toStoredOrder);
+        const orders: StoredOrder[] = [];
+        for (;;) {
+            let query = this.db.from("orders").select(ORDER_COLUMNS);
+            if (from) query = query.gte("pickup_date", from);
+            if (to) query = query.lte("pickup_date", to);
+            if (statuses) query = query.in("status", [...statuses]);
+            if (pointId) query = query.eq("pickup_point_id", pointId);
+            const { data, error } = await query
+                .order("pickup_date")
+                .order("pickup_slot")
+                .order("created_at")
+                // Ordre complet : une commande ne peut ni manquer ni revenir d'une page à l'autre.
+                .order("id")
+                .range(orders.length, orders.length + PAGE_SIZE - 1)
+                .returns<OrderRow[]>();
+            if (error) fail("liste des commandes", error);
+            const page = data ?? [];
+            orders.push(...page.map(toStoredOrder));
+            if (page.length < PAGE_SIZE) return orders;
+        }
     }
 
     async setPickupStatus(orderId: string, status: PickupStatus, now: Date): Promise<boolean> {

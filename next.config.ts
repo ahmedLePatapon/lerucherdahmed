@@ -15,7 +15,41 @@ function productPhotos(): { remotePatterns: URL[]; dangerouslyAllowLocalIP: bool
   };
 }
 
+/**
+ * Origines autorisées. Les pages sont pré-rendues : sans jeton par requête, les
+ * scripts intégrés de Next.js demandent 'unsafe-inline'. En développement,
+ * Next.js a aussi besoin de 'unsafe-eval' et de sa connexion WebSocket.
+ */
+function contentSecurityPolicy(): string {
+  const dev = process.env.NODE_ENV === "development";
+  const turnstile = "https://challenges.cloudflare.com";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' ${turnstile}${dev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    `connect-src 'self'${dev ? " ws:" : ""}`,
+    `frame-src ${turnstile} https://www.google.com`,
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+  ].join("; ");
+}
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   images: productPhotos(),
   experimental: {
     serverActions: {

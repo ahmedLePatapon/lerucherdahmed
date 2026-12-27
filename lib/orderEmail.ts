@@ -32,16 +32,31 @@ function pickupSummary(order: Order): string[] {
     ];
 }
 
-function linesAsText(order: Order): string[] {
+/** Une commande enregistrée peut porter une remise ; une demande, pas encore. */
+type EmailOrder = Order & { discountPercent?: number };
+
+/** Total de la commande et, s'il y a une remise, ce qu'il reste à régler. */
+function totalLines(order: EmailOrder): [label: string, amount: string][] {
+    const percent = order.discountPercent ?? 0;
+    const due: [string, string] = ["Total à régler au retrait", formatPrice(amountDue(order))];
+    if (percent === 0) return [due];
+    return [
+        ["Total de la commande", formatPrice(order.total)],
+        [`Remise de ${percent} %`, `- ${formatPrice(order.total - amountDue(order))}`],
+        due,
+    ];
+}
+
+function linesAsText(order: EmailOrder): string[] {
     return [
         ...order.lines.map(
             (line) => `- ${line.quantity} × ${line.name} (${line.weight}) : ${formatPrice(line.total)}`
         ),
-        `Total à régler au retrait : ${formatPrice(order.total)}`,
+        ...totalLines(order).map(([label, amount]) => `${label} : ${amount}`),
     ];
 }
 
-function linesAsHtml(order: Order): string {
+function linesAsHtml(order: EmailOrder): string {
     const rows = order.lines
         .map(
             (line) =>
@@ -49,11 +64,14 @@ function linesAsHtml(order: Order): string {
                 `<td style="padding:4px 0;text-align:right">${formatPrice(line.total)}</td></tr>`
         )
         .join("");
-    return (
-        `<table style="border-collapse:collapse">${rows}` +
-        `<tr><td style="padding:8px 12px 4px 0;font-weight:bold">Total à régler au retrait</td>` +
-        `<td style="padding:8px 0 4px;text-align:right;font-weight:bold">${formatPrice(order.total)}</td></tr></table>`
-    );
+    const totals = totalLines(order)
+        .map(
+            ([label, amount]) =>
+                `<tr><td style="padding:8px 12px 4px 0;font-weight:bold">${label}</td>` +
+                `<td style="padding:8px 0 4px;text-align:right;font-weight:bold">${amount}</td></tr>`
+        )
+        .join("");
+    return `<table style="border-collapse:collapse">${rows}${totals}</table>`;
 }
 
 function paragraphs(lines: string[]): string {
@@ -138,7 +156,7 @@ export function verificationEmail(order: Order, confirmationUrl: string, replyTo
 }
 
 /** Confirmation envoyée au client, une fois la commande validée. */
-export function customerOrderEmail(order: Order, replyTo: string, cancelUrl?: string): EmailMessage {
+export function customerOrderEmail(order: EmailOrder, replyTo: string, cancelUrl?: string): EmailMessage {
     const payment = `Paiement au retrait : ${salesTerms.paymentMethods.join(", ")}.`;
     const cancel = cancelUrl
         ? `Un empêchement ? Vous pouvez annuler votre commande en ligne jusqu'au ${formatDeadline(cancellationDeadline(order))} :`
@@ -187,7 +205,7 @@ export function customerOrderEmail(order: Order, replyTo: string, cancelUrl?: st
 }
 
 /** Prévient le client que sa commande est annulée par le Rucher. */
-export function cancelledOrderEmail(order: Order, replyTo: string): EmailMessage {
+export function cancelledOrderEmail(order: EmailOrder, replyTo: string): EmailMessage {
     const { date, slot } = order.pickup;
     const greeting = `Bonjour ${order.customer.name},`;
     const intro = `Votre commande ${order.reference}, prévue le ${formatPickupDate(date)} (${formatSlot(slot)}) au ${order.pickup.point.name}, est annulée. Vous n'avez rien à régler.`;
@@ -209,7 +227,7 @@ export function cancelledOrderEmail(order: Order, replyTo: string): EmailMessage
 }
 
 /** Rappel envoyé au client la veille du retrait. */
-export function reminderEmail(order: Order, replyTo: string): EmailMessage {
+export function reminderEmail(order: EmailOrder, replyTo: string): EmailMessage {
     const payment = `Paiement au retrait : ${salesTerms.paymentMethods.join(", ")}.`;
     const contact = `Un empêchement ? Prévenez-nous en répondant à cet e-mail ou au ${contactInfo.phone}.`;
     const greeting = `Bonjour ${order.customer.name},`;
@@ -234,7 +252,7 @@ export function reminderEmail(order: Order, replyTo: string): EmailMessage {
 }
 
 /** Prévient le Rucher qu'un client a annulé sa commande depuis le lien de l'e-mail. */
-export function sellerCancellationEmail(order: Order, to: string): EmailMessage {
+export function sellerCancellationEmail(order: EmailOrder, to: string): EmailMessage {
     const intro = `${order.customer.name} a annulé sa commande ${order.reference}. Les pots suivis sont revenus dans le stock.`;
     return {
         to,

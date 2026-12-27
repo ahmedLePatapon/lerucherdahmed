@@ -14,7 +14,10 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Un ticket par commande à retirer, à imprimer puis à glisser dans le sac. */
+/** Cellule du tableau : traits pleins, le long desquels on découpe. */
+const cell = "border border-gray-500 px-3 py-3 print:py-4";
+
+/** Une ligne de tableau par commande à retirer : on l'imprime, on la découpe et on la glisse dans le sac. */
 export default async function TicketsPage({ searchParams }: { searchParams: SearchParams }) {
     await requireAdmin();
     const params = await searchParams;
@@ -40,7 +43,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
                     </Link>
                     <h1 className="mt-2 text-3xl font-extrabold">Tickets du {formatPickupDate(date)}</h1>
                     <p className="text-text-muted">
-                        {count} ticket{count > 1 ? "s" : ""} à découper et à glisser dans les sacs. Une page par marché.
+                        {count} ticket{count > 1 ? "s" : ""} à découper le long des traits : une ligne par sac. Une page par marché.
                     </p>
                 </div>
                 {count > 0 ? <PrintButton label="Imprimer les tickets" /> : null}
@@ -59,45 +62,52 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
                         aria-labelledby={`tickets-${market.id}`}
                         className={index > 0 ? "mt-10 print:mt-0 print:break-before-page" : undefined}
                     >
-                        <h2 id={`tickets-${market.id}`} className="mb-3 text-xl font-bold print:hidden">
-                            {market.name}
+                        <h2 id={`tickets-${market.id}`} className="mb-3 text-xl font-bold print:mb-2 print:text-base">
+                            {market.name} · {formatPickupDate(date)}
                         </h2>
-                        <ul className="grid gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-0">
-                            {market.slots.flatMap((slot) =>
-                                slot.orders.map((order) => (
-                                    <li key={order.id} className="break-inside-avoid">
-                                        <article
-                                            aria-label={`Ticket de ${order.name}`}
-                                            className="h-full rounded-lg border-2 border-dashed border-gray-400 bg-white p-4 print:rounded-none print:border print:p-5"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="text-2xl leading-tight font-extrabold">{order.name}</p>
-                                                <p className="shrink-0 font-mono text-sm">{order.reference}</p>
-                                            </div>
-                                            <p className="mt-1 text-sm">
-                                                {formatPickupDate(date)} · {slot.label}
-                                                <br />
-                                                {market.name}
-                                            </p>
-                                            <ul className="my-3 space-y-1 border-t border-gray-300 pt-3">
-                                                {order.lines.map((line) => (
-                                                    <li key={line.slug} className="flex gap-2">
-                                                        <span aria-hidden="true" className="mt-1 inline-block h-4 w-4 shrink-0 border border-gray-500" />
-                                                        <span>
+                        {/* Une ligne par commande : on découpe le long des traits et chaque bande va dans son sac. */}
+                        <table className="w-full border-collapse bg-white text-left">
+                            <thead>
+                                <tr className="text-sm">
+                                    <th scope="col" className={cell}>
+                                        Client
+                                    </th>
+                                    <th scope="col" className={cell}>
+                                        Créneau
+                                    </th>
+                                    <th scope="col" className={cell}>
+                                        Commande
+                                    </th>
+                                    <th scope="col" className={`${cell} text-right`}>
+                                        À régler
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {market.slots.flatMap((slot) =>
+                                    slot.orders.map((order) => (
+                                        <tr key={order.id} className="break-inside-avoid align-top">
+                                            <td className={cell}>
+                                                <span className="block text-lg leading-tight font-extrabold">{order.name}</span>
+                                                <span className="font-mono text-xs">{order.reference}</span>
+                                            </td>
+                                            <td className={`${cell} whitespace-nowrap`}>{slot.label}</td>
+                                            <td className={cell}>
+                                                <ul className="space-y-0.5">
+                                                    {order.lines.map((line) => (
+                                                        <li key={line.slug}>
                                                             <strong>{line.quantity} ×</strong> {line.name} ({line.weight})
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            {order.note ? <p className="mb-3 text-sm italic">Note : {order.note}</p> : null}
-                                            <p className="border-t border-gray-300 pt-2 text-right">
-                                                À régler : <strong className="text-lg">{formatPrice(order.total)}</strong>
-                                            </p>
-                                        </article>
-                                    </li>
-                                ))
-                            )}
-                        </ul>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                                {order.note ? <p className="mt-1 text-sm italic">Note : {order.note}</p> : null}
+                                            </td>
+                                            <td className={`${cell} text-right text-lg font-bold whitespace-nowrap`}>{formatPrice(order.total)}</td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
                     </section>
                 ))
             )}

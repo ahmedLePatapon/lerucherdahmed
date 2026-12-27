@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
+import { NO_RESTRICTIONS, pickupCalendar, slotKey } from "@/lib/availability";
 import { formatPickupDate, formatSlot, seedPickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
 
@@ -60,9 +60,11 @@ test.describe("disponibilités lues dans la base", () => {
         const date = firstDate(sunday);
         const slot = pickupCalendar(sunday, NO_RESTRICTIONS).slots[0];
         const db = store();
-        await db.setSlotCapacity(sunday.id, 1);
+        // Le créneau peut déjà avoir des commandes (base locale, données de démo) : il reste une seule place.
+        const booked = (await db.getAvailability({ from: date, to: date })).booked[slotKey(sunday.id, date, slot)] ?? 0;
+        await db.setSlotCapacity(sunday.id, booked + 1);
 
-        // Une commande confirmée occupe la seule place du premier créneau.
+        // Une commande confirmée occupe la dernière place du premier créneau.
         const reference = `RA-${String(Date.now()).slice(-6)}-E2E${Math.floor(Math.random() * 10)}`;
         fullSlotReference = reference;
         const tokenHash = `e2e-${Date.now()}-${Math.random()}`;
@@ -80,7 +82,7 @@ test.describe("disponibilités lues dans la base", () => {
             ipHash: "e2e",
             now,
         });
-        expect((await db.confirm(tokenHash, now, 4)).kind).toBe("confirmed");
+        expect((await db.confirm(tokenHash, now, booked + 1)).kind).toBe("confirmed");
 
         await page.goto("/commander");
         await page.getByRole("radio", { name: new RegExp(sunday.name) }).check();

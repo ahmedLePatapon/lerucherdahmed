@@ -1,3 +1,4 @@
 {
-    "entry": ["tests/db/**/*.test.ts"]
+    "entry": ["tests/db/**/*.test.ts", "scripts/demo-seed.ts"],
+    "ignoreDependencies": ["tsx"]
 }

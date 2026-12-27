@@ -1,4 +1,4 @@
-import { containsLink } from "@/lib/antiSpam";
+import { HONEYPOT_FIELD, containsLink } from "@/lib/antiSpam";
 import type { Product } from "@/lib/data/products";
 import { pickupSettings, pickupSlots, upcomingPickupDates, type PickupPoint } from "@/lib/data/pickup";
 import {
@@ -33,7 +33,7 @@ export const ORDER_FIELDS = {
     note: "note",
     acceptTerms: "acceptTerms",
     /** Champ piège invisible : rempli uniquement par les robots. */
-    honeypot: "website",
+    honeypot: HONEYPOT_FIELD,
 } as const;
 
 type OrderField =
@@ -86,7 +86,7 @@ export interface ValidationContext {
     availability?: Availability;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function text(form: FormValues, name: string): string {
     const value = form.get(name);

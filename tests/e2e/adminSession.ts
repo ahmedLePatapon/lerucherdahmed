@@ -55,6 +55,8 @@ export async function openLoginLink(page: Page, email = ADMIN_TEST_EMAIL) {
         await page.getByRole("button", { name: "Se connecter à l'administration" }).click();
         await page.waitForURL(/\/admin\/connexion\/code$|erreur=lien$/);
         if (!page.url().includes("erreur=lien") || attempt === 5) break;
+        // Attente au hasard : deux fichiers de tests ne recommencent pas au même instant.
+        await page.waitForTimeout(200 + Math.random() * 800);
     }
     await expect(page).toHaveURL(/\/admin\/connexion\/code$/);
 }

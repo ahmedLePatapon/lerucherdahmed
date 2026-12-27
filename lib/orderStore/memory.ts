@@ -18,6 +18,8 @@ import {
     type PendingOrderInput,
     type ProductImage,
     type StoredOrder,
+    type Withdrawal,
+    type WithdrawalInput,
 } from "./types";
 import { sortCatalog } from "./catalogOrder";
 
@@ -34,6 +36,7 @@ interface Entry {
  */
 export class MemoryOrderStore implements OrderStore {
     private entries: Entry[] = [];
+    private withdrawals: (Omit<Withdrawal, "order"> & { orderId: string | null; ipHash: string })[] = [];
     private stock = new Map<string, number>();
     private closures = new Map<string, { pointId: string; date: string; reason: string }>();
     private capacity = new Map<string, number>();
@@ -228,6 +231,45 @@ export class MemoryOrderStore implements OrderStore {
         return true;
     }
 
+    async createWithdrawal({ name, email, reference, ipHash, now }: WithdrawalInput): Promise<string> {
+        const id = crypto.randomUUID();
+        const order = this.entries.find((entry) => entry.order.reference === reference.toUpperCase())?.order;
+        this.withdrawals.push({
+            id, name, email, reference, ipHash, orderId: order?.id ?? null, createdAt: now, acknowledgedAt: null, refundedAt: null,
+        });
+        return id;
+    }
+
+    async countRecentWithdrawals({ ipHash, emailKey, now }: { ipHash: string; emailKey: string; now: Date }) {
+        const recent = (windowMs: number) =>
+            this.withdrawals.filter(({ createdAt }) => createdAt.getTime() >= now.getTime() - windowMs);
+        return {
+            byIp: recent(REQUEST_LIMITS.ipWindowMs).filter((withdrawal) => withdrawal.ipHash === ipHash).length,
+            byEmail: recent(REQUEST_LIMITS.emailWindowMs).filter(({ email }) => email.toLowerCase() === emailKey).length,
+        };
+    }
+
+    async setWithdrawalAcknowledged(id: string, at: Date): Promise<void> {
+        const withdrawal = this.withdrawals.find((candidate) => candidate.id === id);
+        if (withdrawal) withdrawal.acknowledgedAt = at;
+    }
+
+    async setWithdrawalRefunded(id: string, at: Date | null): Promise<boolean> {
+        const withdrawal = this.withdrawals.find((candidate) => candidate.id === id);
+        if (!withdrawal) return false;
+        withdrawal.refundedAt = at;
+        return true;
+    }
+
+    async listWithdrawals(): Promise<Withdrawal[]> {
+        return this.withdrawals
+            .map(({ id, name, email, reference, orderId, createdAt, acknowledgedAt, refundedAt }) => ({
+                id, name, email, reference, createdAt, acknowledgedAt, refundedAt,
+                order: structuredClone(this.entries.find((entry) => entry.order.id === orderId)?.order ?? null),
+            }))
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    }
+
     async purge(now: Date): Promise<PurgeResult> {
         const hours = (count: number) => now.getTime() - count * 3_600_000;
         const before = this.entries.length;
@@ -251,7 +293,20 @@ export class MemoryOrderStore implements OrderStore {
                 anonymized += 1;
             }
         }
-        return { deleted: before - this.entries.length, ipCleared, anonymized };
+        const withdrawalsBefore = this.withdrawals.length;
+        this.withdrawals = this.withdrawals.filter(({ createdAt }) => parisToday(createdAt) >= limit);
+        for (const withdrawal of this.withdrawals) {
+            if (withdrawal.ipHash && withdrawal.createdAt.getTime() < hours(24)) {
+                withdrawal.ipHash = "";
+                ipCleared += 1;
+            }
+        }
+        return {
+            deleted: before - this.entries.length,
+            ipCleared,
+            anonymized,
+            withdrawals: withdrawalsBefore - this.withdrawals.length,
+        };
     }
 
     async listProducts(): Promise<CatalogProduct[]> {

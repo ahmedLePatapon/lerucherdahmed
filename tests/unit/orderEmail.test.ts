@@ -5,6 +5,8 @@ import {
     dailySummaryEmail,
     reminderEmail,
     sellerCancellationEmail,
+    sellerWithdrawalEmail,
+    withdrawalReceiptEmail,
     orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
 import { amountDue, formatPrice, type Order } from "@/lib/orders";
 
@@ -182,6 +184,38 @@ describe("reminderEmail", () => {
         expect(email.subject).toContain("vous attend demain");
         expect(email.text).toContain("samedi 26 décembre 2026, 9 h – 9 h 30");
         expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+    });
+});
+
+describe("rétractation", () => {
+    const declaration = {
+        name: "Camille <b>Martin</b>",
+        reference: "RA-261223-ABCD",
+        email: "camille@example.fr",
+        now: new Date("2026-12-27T13:05:00Z"),
+    };
+
+    it("accuse réception avec le contenu, la date et l'heure de Paris", () => {
+        const email = withdrawalReceiptEmail(declaration, "rucher@example.fr");
+        expect(email.to).toBe("camille@example.fr");
+        expect(email.replyTo).toBe("rucher@example.fr");
+        expect(email.text).toContain("Commande : RA-261223-ABCD");
+        expect(email.text).toMatch(/dimanche 27 décembre 2026 à 14:05/);
+        expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+    });
+
+    it("prévient le Rucher, avec une réponse directe au client", () => {
+        const email = sellerWithdrawalEmail(declaration, "rucher@example.fr");
+        expect(email.to).toBe("rucher@example.fr");
+        expect(email.replyTo).toBe("camille@example.fr");
+        expect(email.text).toContain("/admin/retractations");
+    });
+
+    it("donne le lien de rétractation dans la confirmation de commande", () => {
+        const email = customerOrderEmail(order, "rucher@example.fr");
+        const link = "https://lerucherdahmed.fr/retractation?commande=RA-261223-ABCD";
+        expect(email.text).toContain(`Renoncer au contrat ici : ${link}`);
+        expect(email.html).toContain(`href="${link}"`);
     });
 });
 

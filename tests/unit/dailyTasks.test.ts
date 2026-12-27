@@ -68,7 +68,7 @@ describe("tâche quotidienne", () => {
         const report = await runDailyTasks(store, config, NOW, send);
         expect(send).not.toHaveBeenCalled();
         expect(report.summarySent).toBe(false);
-        expect(report.purge).toEqual({ deleted: 1, ipCleared: 0, anonymized: 0 });
+        expect(report.purge).toEqual({ deleted: 1, ipCleared: 0, anonymized: 0, withdrawals: 0 });
     });
 });
 

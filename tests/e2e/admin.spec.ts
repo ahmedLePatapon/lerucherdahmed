@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
 import { formatPickupDate, seedPickupPoints } from "@/lib/data/pickup";
 import { addDays } from "@/lib/parisTime";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
-import { sampleCustomer } from "../support/fixtures";
+import { sampleCustomer, sampleOrder } from "../support/fixtures";
 import {
     ensureAdminUser,
     expectAccessible,
@@ -291,6 +292,31 @@ test.describe("administration", () => {
         await expect(page.getByRole("status")).toHaveText("Capacité enregistrée.");
         await expect(capacity).toHaveValue("2");
         expect((await store().getAvailability({ from: saturdayDate, to: saturdayDate })).capacity[saturday.id]).toBe(2);
+    });
+
+    test("vérifie une rétractation et la marque remboursée", async ({ page }) => {
+        const now = new Date();
+        const { order, tokenHash, ipHash } = sampleOrder({ date: now.toISOString().slice(0, 10) });
+        await store().createPendingOrder({ order, tokenHash, ipHash, now, tokenExpiresAt: new Date(now.getTime() + 3_600_000) });
+        const confirmed = await store().confirm(tokenHash, now, 10);
+        if (confirmed.kind !== "confirmed") throw new Error(`commande non confirmée : ${confirmed.kind}`);
+        await store().setPickupStatus(confirmed.order.id, "retiree", now);
+        const unknown = `INCONNUE-${randomUUID().slice(0, 8)}`;
+        await store().createWithdrawal({ name: order.customer.name, email: order.customer.email, reference: order.reference, ipHash, now });
+        await store().createWithdrawal({ name: "Client Inconnu", email: "inconnu@example.fr", reference: unknown, ipHash, now });
+
+        await signIn(page);
+        await page.getByRole("link", { name: "Rétractations" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rétractations");
+        await expect(page.getByRole("article", { name: unknown })).toContainText("Référence inconnue");
+
+        const card = page.getByRole("article", { name: order.reference });
+        await expect(card).toContainText("Dans le délai");
+        await expect(card).toContainText("À rembourser avant le");
+        await expectAccessible(page);
+        await card.getByRole("button", { name: "Remboursée" }).click();
+        await expect(page.getByRole("status")).toHaveText("Rétractation marquée comme réglée.");
+        await expect(card).toContainText("Remboursée le");
     });
 
     test("la carte de visite se montre et se partage depuis l'administration", async ({ page, context }) => {

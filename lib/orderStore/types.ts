@@ -78,6 +78,29 @@ export type ConfirmResult =
     /** Un des miels n'est plus disponible en quantité suffisante. */
     | { kind: "sold_out" };
 
+/** Rétractation déclarée en ligne. */
+export interface Withdrawal {
+    id: string;
+    name: string;
+    email: string;
+    /** Référence telle que le client l'a saisie. */
+    reference: string;
+    /** Commande qui porte cette référence ; null si elle est inconnue. */
+    order: StoredOrder | null;
+    createdAt: Date;
+    /** Accusé de réception envoyé au client. */
+    acknowledgedAt: Date | null;
+    refundedAt: Date | null;
+}
+
+export interface WithdrawalInput {
+    name: string;
+    email: string;
+    reference: string;
+    ipHash: string;
+    now: Date;
+}
+
 export interface OrderStore {
     /** Enregistre une commande en attente de confirmation. */
     createPendingOrder(input: PendingOrderInput): Promise<void>;
@@ -126,6 +149,18 @@ export interface OrderStore {
      * la note, si l'envoi a échoué.
      */
     setReminderSent(orderId: string, at: Date | null): Promise<boolean>;
+
+    /** Enregistre une rétractation, même si la référence est inconnue ; renvoie son identifiant. */
+    createWithdrawal(input: WithdrawalInput): Promise<string>;
+    /** Rétractations récentes, avec les mêmes limites que les commandes. */
+    countRecentWithdrawals(query: { ipHash: string; emailKey: string; now: Date }): Promise<{ byIp: number; byEmail: number }>;
+    /** Note l'envoi de l'accusé de réception. */
+    setWithdrawalAcknowledged(id: string, at: Date): Promise<void>;
+    /** Note le remboursement (null : pas encore remboursée) ; false si la rétractation n'existe plus. */
+    setWithdrawalRefunded(id: string, at: Date | null): Promise<boolean>;
+    /** Toutes les rétractations, de la plus récente à la plus ancienne. */
+    listWithdrawals(): Promise<Withdrawal[]>;
+
     /** Purge des données personnelles (voir la politique de confidentialité). */
     purge(now: Date): Promise<PurgeResult>;
 
@@ -168,6 +203,8 @@ export interface PurgeResult {
     ipCleared: number;
     /** Commandes dont les coordonnées sont effacées, 3 ans après le retrait. */
     anonymized: number;
+    /** Rétractations supprimées après 3 ans. */
+    withdrawals: number;
 }
 
 /** État d'un lien de confirmation d'après la commande qu'il désigne. */

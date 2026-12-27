@@ -1,15 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import {
-    STARTED_AT_FIELD,
-    TURNSTILE_FIELD,
-    clientIp,
-    hashIp,
-    overRequestLimit,
-    submittedTooFast,
-    verifyTurnstile,
-} from "@/lib/antiSpam";
+import { clientIp, detectRobot, hashIp, overRequestLimit } from "@/lib/antiSpam";
 import { contactInfo } from "@/lib/data/contact";
 import { createOrderReference, isStillAvailable, validateOrder, type OrderErrors } from "@/lib/orders";
 import {
@@ -78,27 +70,12 @@ export async function requestOrder(_previous: OrderState, formData: FormData): P
         return { status: "error", message: UNAVAILABLE };
     }
 
-    // Robots : champ piège rempli ou formulaire envoyé en moins de 3 secondes.
+    const robot = await detectRobot(formData, ip, now, "commande");
+    if (robot) {
+        return { status: "error", message: robot === "captcha" ? "La vérification anti-robot a échoué. Réessayez." : REJECTED };
+    }
+
     const result = validateOrder(formData, { now, products, points, availability: await loadAvailability(now) });
-    if (!result.ok && result.spam) {
-        console.warn(`[commande] champ piège rempli, envoi ignoré (IP ${ip})`);
-        return { status: "error", message: REJECTED };
-    }
-    const startedAt = formData.get(STARTED_AT_FIELD);
-    if (submittedTooFast(typeof startedAt === "string" ? startedAt : null, now.getTime())) {
-        console.warn(`[commande] formulaire envoyé trop vite, envoi ignoré (IP ${ip})`);
-        return { status: "error", message: REJECTED };
-    }
-
-    // Captcha Cloudflare Turnstile, s'il est configuré.
-    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-    if (turnstileSecret) {
-        const token = formData.get(TURNSTILE_FIELD);
-        if (!(await verifyTurnstile(typeof token === "string" ? token : "", turnstileSecret, ip))) {
-            return { status: "error", message: "La vérification anti-robot a échoué. Réessayez." };
-        }
-    }
-
     if (!result.ok) {
         return { status: "invalid", errors: result.errors };
     }

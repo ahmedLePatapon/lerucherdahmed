@@ -357,6 +357,56 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             ).toBe(0);
         });
 
+        it("enregistre une rétractation, la relie à sa commande et note la suite", async () => {
+            const store = makeStore();
+            const { order, tokenHash } = await savePending(store);
+            await store.confirm(tokenHash, NOW, 10);
+            const ipHash = `ip-${randomUUID()}`;
+            const email = `Retour.${randomUUID()}@Example.fr`;
+            const declaration = { name: "Camille Martin", email, ipHash };
+            const known = await store.createWithdrawal({ ...declaration, reference: order.reference.toLowerCase(), now: NOW });
+            const unknown = await store.createWithdrawal({
+                ...declaration,
+                reference: "commande du marché",
+                now: new Date(NOW.getTime() + HOUR / 2),
+            });
+
+            const mine = async () => (await store.listWithdrawals()).filter((withdrawal) => withdrawal.email === email);
+            expect((await mine()).map((withdrawal) => withdrawal.id)).toEqual([unknown, known]);
+            const [last, first] = await mine();
+            expect(last).toMatchObject({ order: null, reference: "commande du marché", acknowledgedAt: null, refundedAt: null });
+            expect(first).toMatchObject({ name: "Camille Martin", createdAt: NOW });
+            expect(first.order?.reference).toBe(order.reference);
+            expect(first.order?.lines).toHaveLength(2);
+
+            const emailKey = email.toLowerCase();
+            expect(await store.countRecentWithdrawals({ ipHash, emailKey, now: new Date(NOW.getTime() + HOUR / 2) })).toEqual({ byIp: 2, byEmail: 2 });
+            expect(await store.countRecentWithdrawals({ ipHash, emailKey, now: new Date(NOW.getTime() + 2 * HOUR) })).toEqual({ byIp: 0, byEmail: 2 });
+
+            await store.setWithdrawalAcknowledged(known, NOW);
+            expect(await store.setWithdrawalRefunded(known, NOW)).toBe(true);
+            expect((await mine())[1]).toMatchObject({ acknowledgedAt: NOW, refundedAt: NOW });
+            expect(await store.setWithdrawalRefunded(known, null)).toBe(true);
+            expect((await mine())[1].refundedAt).toBeNull();
+            expect(await store.setWithdrawalRefunded(randomUUID(), NOW)).toBe(false);
+        });
+
+        it("supprime les rétractations de plus de 3 ans et leurs adresses IP après 24 heures", async () => {
+            const store = makeStore();
+            const email = `purge.${randomUUID()}@example.fr`;
+            const ipHash = `ip-${randomUUID()}`;
+            const declare = (now: Date) => store.createWithdrawal({ name: "Camille Martin", email, reference: "RA-1", ipHash, now });
+            await declare(new Date("2023-12-22T12:00:00Z"));
+            const kept = await declare(new Date("2023-12-23T12:00:00Z"));
+
+            const result = await store.purge(NOW);
+            expect(result.withdrawals).toBeGreaterThanOrEqual(1);
+            const left = (await store.listWithdrawals()).filter((withdrawal) => withdrawal.email === email);
+            expect(left.map((withdrawal) => withdrawal.id)).toEqual([kept]);
+            const byIp = (await store.countRecentWithdrawals({ ipHash, emailKey: email, now: new Date("2023-12-23T12:30:00Z") })).byIp;
+            expect(byIp).toBe(0);
+        });
+
         it("contient le catalogue de départ, dans l'ordre d'affichage", async () => {
             const products = await makeStore().listProducts();
             for (const seed of seedProducts) {

@@ -6,6 +6,7 @@ import { LegalArticle, LegalPageLayout } from "@/components/sections/LegalPageLa
 import { formatSchedule, pickupSettings } from "@/lib/data/pickup";
 import { visiblePickupPoints } from "@/lib/orderStore";
 import { salesTerms, sellerInfo } from "@/lib/data/sales";
+import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from "@/lib/withdrawals";
 
 export const metadata: Metadata = pageMetadata({
     title: "Retrait des commandes",
@@ -96,8 +97,9 @@ export default async function RetraitPage() {
                 </p>
                 <ol className="list-decimal pl-6 space-y-2">
                     <li>
-                        <strong>Prévenez-nous</strong> par e-mail à {sellerInfo.email} en indiquant la référence de
-                        votre commande.
+                        <strong>Prévenez-nous</strong> en ligne (
+                        <Link href={WITHDRAWAL_PATH} className="underline decoration-primary">{WITHDRAWAL_LINK_LABEL}</Link>
+                        ) ou par e-mail à {sellerInfo.email}, en indiquant la référence de votre commande.
                     </li>
                     <li>
                         <strong>Rapportez les pots non ouverts</strong> sur l&apos;un de nos marchés, ou renvoyez-les à

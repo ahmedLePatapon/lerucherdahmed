@@ -11,8 +11,11 @@ import { createHmac } from "node:crypto";
 /** Nom du champ caché qui contient l'heure d'ouverture du formulaire. */
 export const STARTED_AT_FIELD = "startedAt";
 
+/** Nom du champ piège invisible : rempli uniquement par les robots. */
+export const HONEYPOT_FIELD = "website";
+
 /** Nom du champ ajouté par Cloudflare Turnstile. */
-export const TURNSTILE_FIELD = "cf-turnstile-response";
+const TURNSTILE_FIELD = "cf-turnstile-response";
 
 /** Un humain met plus de 3 secondes à remplir le formulaire. */
 const MIN_FILL_MS = 3_000;
@@ -82,4 +85,24 @@ export async function verifyTurnstile(
     } catch {
         return false;
     }
+}
+
+/** Pourquoi un envoi est refusé, ou null s'il semble venir d'une personne. */
+export type RobotCheck = "robot" | "captcha" | null;
+
+/** Champ piège, délai minimum de remplissage, puis captcha s'il est configuré : commun à tous les formulaires publics. */
+export async function detectRobot(form: Pick<FormData, "get">, ip: string, now: Date, label: string): Promise<RobotCheck> {
+    if (form.get(HONEYPOT_FIELD)) {
+        console.warn(`[${label}] champ piège rempli, envoi ignoré (IP ${ip})`);
+        return "robot";
+    }
+    const startedAt = form.get(STARTED_AT_FIELD);
+    if (submittedTooFast(typeof startedAt === "string" ? startedAt : null, now.getTime())) {
+        console.warn(`[${label}] formulaire envoyé trop vite, envoi ignoré (IP ${ip})`);
+        return "robot";
+    }
+    const secret = process.env.TURNSTILE_SECRET_KEY;
+    if (!secret) return null;
+    const token = form.get(TURNSTILE_FIELD);
+    return (await verifyTurnstile(typeof token === "string" ? token : "", secret, ip)) ? null : "captcha";
 }

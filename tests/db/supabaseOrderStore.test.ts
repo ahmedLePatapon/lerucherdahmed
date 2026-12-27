@@ -21,7 +21,7 @@ orderStoreContract("Supabase", () => SupabaseOrderStore.fromCredentials(url, sec
 describe("sécurité de la base", () => {
     const visitor = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-    it.each(["orders", "order_items", "stock", "closures", "pickup_capacity", "products", "pickup_points"])(
+    it.each(["orders", "order_items", "stock", "closures", "pickup_capacity", "products", "pickup_points", "withdrawals"])(
         "n'expose pas la table %s avec la clé publique",
         async (table) => {
             const read = await visitor.from(table).select("*").limit(1);

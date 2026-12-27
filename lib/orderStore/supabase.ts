@@ -18,6 +18,8 @@ import {
     type PendingOrderInput,
     type ProductImage,
     type StoredOrder,
+    type Withdrawal,
+    type WithdrawalInput,
 } from "./types";
 
 interface OrderItemRow {
@@ -89,6 +91,30 @@ function toStoredOrder(row: OrderRow): StoredOrder {
         tokenExpiresAt: row.token_expires_at ? new Date(row.token_expires_at) : null,
         reminderSentAt: row.reminder_sent_at ? new Date(row.reminder_sent_at) : null,
         discountPercent: row.discount_percent ?? 0,
+    };
+}
+
+interface WithdrawalRow {
+    id: string;
+    customer_name: string;
+    customer_email: string;
+    order_reference: string;
+    created_at: string;
+    acknowledged_at: string | null;
+    refunded_at: string | null;
+    orders: OrderRow | null;
+}
+
+function toWithdrawal(row: WithdrawalRow): Withdrawal {
+    return {
+        id: row.id,
+        name: row.customer_name,
+        email: row.customer_email,
+        reference: row.order_reference,
+        order: row.orders ? toStoredOrder(row.orders) : null,
+        createdAt: new Date(row.created_at),
+        acknowledgedAt: row.acknowledged_at ? new Date(row.acknowledged_at) : null,
+        refundedAt: row.refunded_at ? new Date(row.refunded_at) : null,
     };
 }
 
@@ -495,11 +521,83 @@ export class SupabaseOrderStore implements OrderStore {
         return (data ?? []).length === 1;
     }
 
+    async createWithdrawal({ name, email, reference, ipHash, now }: WithdrawalInput): Promise<string> {
+        const order = await this.db.from("orders").select("id").eq("reference", reference.toUpperCase()).maybeSingle();
+        if (order.error) fail("commande de la rétractation", order.error);
+        const { data, error } = await this.db
+            .from("withdrawals")
+            .insert({
+                customer_name: name,
+                customer_email: email,
+                order_reference: reference,
+                order_id: order.data?.id ?? null,
+                request_ip_hash: ipHash,
+                created_at: now.toISOString(),
+            })
+            .select("id")
+            .single();
+        if (error) fail("enregistrement de la rétractation", error);
+        return data.id;
+    }
+
+    async countRecentWithdrawals({ ipHash, emailKey, now }: { ipHash: string; emailKey: string; now: Date }) {
+        const recent = (column: string, value: string, windowMs: number) =>
+            this.db
+                .from("withdrawals")
+                .select("id", { count: "exact", head: true })
+                .eq(column, value)
+                .gte("created_at", new Date(now.getTime() - windowMs).toISOString());
+        const [byIp, byEmail] = await Promise.all([
+            recent("request_ip_hash", ipHash, REQUEST_LIMITS.ipWindowMs),
+            recent("customer_email_key", emailKey, REQUEST_LIMITS.emailWindowMs),
+        ]);
+        if (byIp.error) fail("rétractations par IP", byIp.error);
+        if (byEmail.error) fail("rétractations par e-mail", byEmail.error);
+        return { byIp: byIp.count ?? 0, byEmail: byEmail.count ?? 0 };
+    }
+
+    async setWithdrawalAcknowledged(id: string, at: Date): Promise<void> {
+        const { error } = await this.db.from("withdrawals").update({ acknowledged_at: at.toISOString() }).eq("id", id);
+        if (error) fail("accusé de réception de la rétractation", error);
+    }
+
+    async setWithdrawalRefunded(id: string, at: Date | null): Promise<boolean> {
+        const { data, error } = await this.db
+            .from("withdrawals")
+            .update({ refunded_at: at?.toISOString() ?? null })
+            .eq("id", id)
+            .select("id");
+        if (error) fail("remboursement de la rétractation", error);
+        return (data ?? []).length > 0;
+    }
+
+    async listWithdrawals(): Promise<Withdrawal[]> {
+        const withdrawals: Withdrawal[] = [];
+        for (;;) {
+            const { data, error } = await this.db
+                .from("withdrawals")
+                .select(`id, customer_name, customer_email, order_reference, created_at, acknowledged_at, refunded_at, orders (${ORDER_COLUMNS})`)
+                .order("created_at", { ascending: false })
+                .order("id")
+                .range(withdrawals.length, withdrawals.length + PAGE_SIZE - 1)
+                .returns<WithdrawalRow[]>();
+            if (error) fail("liste des rétractations", error);
+            const page = data ?? [];
+            withdrawals.push(...page.map(toWithdrawal));
+            if (page.length < PAGE_SIZE) return withdrawals;
+        }
+    }
+
     async purge(now: Date): Promise<PurgeResult> {
         const { data, error } = await this.db.rpc("purge_personal_data", { p_now: now.toISOString() });
         if (error) fail("purge des données personnelles", error);
         const result = data as Partial<PurgeResult> | null;
-        return { deleted: result?.deleted ?? 0, ipCleared: result?.ipCleared ?? 0, anonymized: result?.anonymized ?? 0 };
+        return {
+            deleted: result?.deleted ?? 0,
+            ipCleared: result?.ipCleared ?? 0,
+            anonymized: result?.anonymized ?? 0,
+            withdrawals: result?.withdrawals ?? 0,
+        };
     }
 
     async listProducts(): Promise<CatalogProduct[]> {

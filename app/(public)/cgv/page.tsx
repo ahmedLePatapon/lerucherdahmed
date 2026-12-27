@@ -5,6 +5,7 @@ import { LegalArticle, LegalPageLayout } from "@/components/sections/LegalPageLa
 import { salesTerms, sellerInfo } from "@/lib/data/sales";
 import { ORDER_SUBMIT_LABEL } from "@/lib/orders";
 import { CANCEL_NOTICE_HOURS } from "@/lib/orderCancellation";
+import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH } from "@/lib/withdrawals";
 
 export const metadata: Metadata = pageMetadata({
     title: "Conditions générales de vente",
@@ -148,7 +149,10 @@ export default function CgvPage() {
                     justifier.
                 </p>
                 <p>
-                    Il notifie sa décision par une déclaration dénuée d&apos;ambiguïté (e-mail à{" "}
+                    Il peut le faire en ligne :{" "}
+                    <Link href={WITHDRAWAL_PATH} className="underline decoration-primary">{WITHDRAWAL_LINK_LABEL}</Link>. Un
+                    accusé de réception, qui reprend sa déclaration, sa date et son heure, lui est aussitôt envoyé par
+                    e-mail. Il peut aussi notifier sa décision par une déclaration dénuée d&apos;ambiguïté (e-mail à{" "}
                     <strong>{sellerInfo.email}</strong> ou courrier), ou au moyen du formulaire ci-dessous. Il rapporte
                     ensuite les produits sur l&apos;un des marchés, ou les renvoie à ses frais, dans les 14 jours suivant
                     cette notification.

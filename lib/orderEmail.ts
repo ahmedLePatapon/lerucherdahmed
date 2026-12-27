@@ -4,7 +4,9 @@ import { salesTerms } from "@/lib/data/sales";
 import { amountDue, formatPrice, type Order } from "@/lib/orders";
 import type { MarketPreparation } from "@/lib/admin/orders";
 import { cancellationDeadline, formatDeadline } from "@/lib/orderCancellation";
+import type { WithdrawalInput } from "@/lib/orderStore/types";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { WITHDRAWAL_LINK_LABEL, WITHDRAWAL_PATH, formatWithdrawalDate } from "@/lib/withdrawals";
 
 export interface EmailMessage {
     to: string;
@@ -163,6 +165,8 @@ export function customerOrderEmail(order: EmailOrder, replyTo: string, cancelUrl
         : null;
     const contact = `Une question, un empêchement ? Répondez à cet e-mail ou appelez-nous au ${contactInfo.phone}.`;
     const terms = `Conditions générales de vente : ${SITE_URL}/cgv`;
+    const withdrawalUrl = `${SITE_URL}${WITHDRAWAL_PATH}?commande=${encodeURIComponent(order.reference)}`;
+    const withdrawal = "Vous changez d'avis ? Vous avez 14 jours après le retrait pour vous rétracter.";
     const greeting = `Bonjour ${order.customer.name},`;
     const intro = `Merci pour votre commande ${order.reference} ! Nous la préparons pour le retrait ci-dessous.`;
 
@@ -184,6 +188,7 @@ export function customerOrderEmail(order: EmailOrder, replyTo: string, cancelUrl
             "",
             ...(cancel && cancelUrl ? [cancel, cancelUrl, ""] : []),
             contact,
+            `${withdrawal} ${WITHDRAWAL_LINK_LABEL} : ${withdrawalUrl}`,
             terms,
             "",
             SITE_NAME,
@@ -198,6 +203,7 @@ export function customerOrderEmail(order: EmailOrder, replyTo: string, cancelUrl
                 ? `<p style="margin:16px 0 6px">${escapeHtml(cancel)} <a href="${escapeHtml(cancelUrl)}">Annuler ma commande</a></p>`
                 : "") +
             `<p style="margin:16px 0 6px">${escapeHtml(contact)}</p>` +
+            `<p style="margin:0 0 6px">${escapeHtml(withdrawal)} <a href="${escapeHtml(withdrawalUrl)}">${WITHDRAWAL_LINK_LABEL}</a></p>` +
             `<p style="margin:0 0 6px"><a href="${SITE_URL}/cgv">Conditions générales de vente</a></p>` +
             `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
             `</div>`,
@@ -264,6 +270,59 @@ export function sellerCancellationEmail(order: EmailOrder, to: string): EmailMes
             paragraphs([intro]) +
             linesAsHtml(order) +
             `<h2 style="font-size:16px;margin-top:20px">Retrait prévu</h2>${paragraphs(pickupSummary(order))}` +
+            `</div>`,
+    };
+}
+
+type WithdrawalDeclaration = Pick<WithdrawalInput, "name" | "reference" | "email" | "now">;
+
+/** Contenu de la déclaration, avec sa date et son heure : la preuve à garder par le client et le Rucher. */
+function withdrawalSummary({ name, reference, email, now }: WithdrawalDeclaration): string[] {
+    return [
+        `Nom : ${name}`,
+        `Commande : ${reference}`,
+        `E-mail : ${email}`,
+        `Déclaration reçue le : ${formatWithdrawalDate(now)} (heure de Paris)`,
+    ];
+}
+
+/** Accusé de réception envoyé au client dès sa rétractation. */
+export function withdrawalReceiptEmail(withdrawal: WithdrawalDeclaration, replyTo: string): EmailMessage {
+    const greeting = "Bonjour,";
+    const intro = "Nous avons bien reçu votre déclaration de rétractation du contrat de vente indiqué ci-dessous.";
+    const next = [
+        "Si vous avez déjà retiré vos pots, rapportez-les non ouverts sur l'un de nos marchés, ou renvoyez-les à vos frais, dans les 14 jours.",
+        "Nous vous remboursons les sommes versées au plus tard 14 jours après cette déclaration, dès que nous avons récupéré les pots ou la preuve de leur envoi.",
+    ];
+    const contact = `Une question ? Répondez à cet e-mail ou appelez-nous au ${contactInfo.phone}.`;
+    return {
+        to: withdrawal.email,
+        replyTo,
+        subject: `Accusé de réception de votre rétractation — ${SITE_NAME}`,
+        text: [greeting, "", intro, "", ...withdrawalSummary(withdrawal), "", ...next, "", contact, "", SITE_NAME].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([greeting, intro]) +
+            `<h2 style="font-size:16px;margin-top:20px">Votre déclaration</h2>${paragraphs(withdrawalSummary(withdrawal))}` +
+            `<h2 style="font-size:16px;margin-top:20px">Et maintenant ?</h2>${paragraphs([...next, contact])}` +
+            `<p style="margin:16px 0 0">${escapeHtml(SITE_NAME)}</p>` +
+            `</div>`,
+    };
+}
+
+/** Prévient le Rucher qu'un client s'est rétracté. */
+export function sellerWithdrawalEmail(withdrawal: WithdrawalDeclaration, to: string): EmailMessage {
+    const intro = "Un client a déclaré une rétractation sur le site. Vérifiez la commande et remboursez-la sous 14 jours.";
+    const adminUrl = `${SITE_URL}/admin/retractations`;
+    return {
+        to,
+        replyTo: withdrawal.email,
+        subject: `Rétractation : ${withdrawal.reference} — ${withdrawal.name}`,
+        text: [intro, "", ...withdrawalSummary(withdrawal), "", adminUrl].join("\n"),
+        html:
+            `<div style="font-family:sans-serif;color:#1C1C1C">` +
+            paragraphs([intro, ...withdrawalSummary(withdrawal)]) +
+            `<p style="margin:16px 0 0"><a href="${adminUrl}">Ouvrir les rétractations</a></p>` +
             `</div>`,
     };
 }

@@ -140,6 +140,25 @@ export async function cancelOrder(formData: FormData): Promise<void> {
     redirect(withNotice(back, notice));
 }
 
+/** Note qu'une rétractation est remboursée, ou revient en arrière en cas d'erreur. */
+export async function setWithdrawalRefunded(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const back = "/admin/retractations";
+    const id = field(formData, "id");
+    const refunded = field(formData, "refunded") === "1";
+    if (!isUuid(id)) redirect(withNotice(back, "invalide"));
+
+    let notice: string;
+    try {
+        const found = await store().setWithdrawalRefunded(id, refunded ? new Date() : null);
+        notice = !found ? "retractation-introuvable" : refunded ? "remboursee" : "a-rembourser";
+    } catch (error) {
+        console.error("[admin] remboursement d'une rétractation", error);
+        notice = "erreur";
+    }
+    redirect(withNotice(back, notice));
+}
+
 export async function updateStock(formData: FormData): Promise<void> {
     await requireAdmin();
     const slug = field(formData, "slug");

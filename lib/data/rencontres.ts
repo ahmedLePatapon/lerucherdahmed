@@ -85,7 +85,7 @@ const rencontres: Rencontre[] = [
         title: "Une Histoire de Passion,",
         titleHighlight: "au Rythme des Abeilles",
         badge: "Depuis 2012",
-        description: "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une pureté absolue.",
+        description: "Découvrez comment un simple amour pour la nature s'est transformé en une vocation : préserver les abeilles et offrir un miel d'une qualité irréprochable.",
         backgroundImage: "/images/rucher/ahmed-inspection.jpg",
         chapterStory: {
             badge: "Chapitre 1",
@@ -134,8 +134,8 @@ const rencontres: Rencontre[] = [
             titleHighlight: "Purement Artisanal",
             content: {
                 paragraphs: [
-                    "De la ruche au pot, chaque étape est réalisée à la main dans notre miellerie. Nous pratiquons l'extraction à froid, une méthode lente qui préserve toutes les qualités nutritionnelles et gustatives du miel.",
-                    "Notre miel n'est ni chauffé, ni pasteurisé, ni mélangé. Il est le reflet pur et intact de la flore environnante au moment de la récolte. C'est pourquoi chaque lot est unique, avec ses propres nuances de couleur et de saveur."
+                    "De la ruche au pot, chaque étape est réalisée à la main dans notre miellerie. Nous pratiquons l'extraction à froid, une méthode lente qui préserve les arômes du miel.",
+                    "Notre miel n'est ni chauffé, ni pasteurisé, ni mélangé. Il est le reflet de la flore environnante au moment de la récolte. C'est pourquoi chaque lot est unique, avec ses propres nuances de couleur et de saveur."
                 ]
             },
             ctaText: "Découvrir nos miels",
@@ -148,7 +148,7 @@ const rencontres: Rencontre[] = [
                 },
                 {
                     title: "L'Extraction",
-                    description: "Par force centrifuge uniquement, sans jamais chauffer le miel pour ne pas dégrader ses enzymes naturels.",
+                    description: "Par force centrifuge uniquement, sans jamais chauffer le miel, pour garder ses arômes.",
                     opacity: 0.6
                 },
                 {

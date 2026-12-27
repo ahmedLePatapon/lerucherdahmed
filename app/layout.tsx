@@ -14,14 +14,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Le Rucher d'Ahmed - Miel Artisanal 100% Naturel",
+    default: "Le Rucher d'Ahmed - Miel Artisanal de Charente",
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Découvrez nos miels artisanaux 100% naturels, récoltés avec passion en Charente. Miel d'acacia, de châtaignier, de printemps et bien plus.",
+    "Découvrez nos miels artisanaux, récoltés avec passion en Charente. Miel d'acacia, de châtaignier, de printemps et bien plus.",
   keywords: [
     "miel artisanal",
-    "miel naturel",
+    "miel de Charente",
     "apiculture",
     "Charente",
     "miel local",
@@ -43,9 +43,9 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     url: "/",
     siteName: SITE_NAME,
-    title: "Le Rucher d'Ahmed - Miel Artisanal 100% Naturel",
+    title: "Le Rucher d'Ahmed - Miel Artisanal de Charente",
     description:
-      "Découvrez nos miels artisanaux 100% naturels, récoltés avec passion en Charente.",
+      "Découvrez nos miels artisanaux, récoltés avec passion en Charente.",
     images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {

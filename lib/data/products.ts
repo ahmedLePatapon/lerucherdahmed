@@ -61,9 +61,9 @@ export const seedProducts: CatalogProduct[] = [
         slug: "miel-acacia",
         price: 14.0,
         description:
-            "Limpide et liquide, ce miel est apprécié pour sa grande douceur et son index glycémique modéré. Parfait pour sucrer les thés et infusions sans en altérer les saveurs.",
+            "Limpide et liquide, ce miel est apprécié pour sa grande douceur. Parfait pour sucrer les thés et infusions sans en altérer les saveurs.",
         shortDescription:
-            "Limpide et liquide, apprécié pour sa grande douceur et son index glycémique modéré.",
+            "Limpide et liquide, apprécié pour sa grande douceur.",
         image: "/images/products/miel-acacia.jpg",
         badge: "douceur",
         weight: "500g",
@@ -116,7 +116,7 @@ export const seedProducts: CatalogProduct[] = [
             "Origine": "Rucher de Charente",
             "Poids net": "500g",
             "Récolte": "Avril",
-            "DLUO": "24 mois",
+            "Durabilité minimale": "24 mois",
         },
         nutrition: {
             "Énergie": "320 kcal / 100g",

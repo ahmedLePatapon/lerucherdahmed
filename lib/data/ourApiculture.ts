@@ -6,7 +6,7 @@ export const ourApicultureContent: Rencontre = {
     title: "Une apiculture Artisanale",
     titleHighlight: "Respectueuse et responsable",
     badge: "Notre engagement",
-    description: "Découvrez notre apiculture artisanale : respectueuse des abeilles et des terroirs, produisant un miel pur, local et non transformé.",
+    description: "Découvrez notre apiculture artisanale : respectueuse des abeilles et des terroirs, produisant un miel local et non transformé.",
     backgroundImage: "/images/hero-notre-apiculture.jpg",
 
     chapterStory: {
@@ -35,8 +35,8 @@ export const ourApicultureContent: Rencontre = {
             },
             {
                 icon: "leaf",
-                title: "Miel brut et naturel",
-                description: "Un miel non chauffé, non transformé, conservant toutes ses qualités."
+                title: "Miel non chauffé",
+                description: "Un miel extrait à froid et non transformé, qui garde ses arômes."
             },
             {
                 icon: "mapPinned",
@@ -111,7 +111,7 @@ export const ourApicultureContent: Rencontre = {
                 id: "miel",
                 src: "",
                 alt: "Pot de miel",
-                title: "Miel brut",
+                title: "Miel en pot",
                 subtitle: "Non transformé et local"
             }
         ]

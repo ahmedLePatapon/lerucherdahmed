@@ -3,7 +3,7 @@ import { Leaf, Droplet, Church } from "lucide-react";
 export function RuchersBenefits() {
     const items = [
         { icon: Leaf, title: "Biodiversité", text: "Des zones protégées pour une flore riche et variée." },
-        { icon: Droplet, title: "Miel 100% Naturel", text: "Récolté à froid pour préserver toutes ses vertus." },
+        { icon: Droplet, title: "Récolte à froid", text: "Un miel extrait sans être chauffé, pour garder ses arômes." },
         { icon: Church, title: "Patrimoine Local", text: "Ancré dans l'histoire de la Charente." },
     ];
 

@@ -12,7 +12,7 @@ export function Footer() {
                     <div className="flex flex-col gap-4">
                         <Logo variant="light" size="sm" />
                         <p className="text-text-muted-light text-sm leading-relaxed">
-                            Miel artisanal 100% naturel, produit avec passion en Charente.
+                            Miel artisanal, produit avec passion en Charente.
                             Découvrez l&apos;authenticité de nos saveurs.
                         </p>
                         <div className="flex flex-col gap-3 mt-4">

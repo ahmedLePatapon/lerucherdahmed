@@ -1,9 +1,9 @@
 // Carte réutilisable pour les finalités du traitement
 import { ReactNode } from "react";
-import { ShoppingBag, Headset, Mail, BarChart2 } from "lucide-react";
+import { ShoppingBag, Headset, BarChart2 } from "lucide-react";
 
 interface InfoCardProps {
-    type: "order" | "support" | "marketing" | "analytics";
+    type: "order" | "support" | "analytics";
 }
 
 const cardData: Record<InfoCardProps["type"], {
@@ -21,11 +21,6 @@ const cardData: Record<InfoCardProps["type"], {
         icon: <Headset size={28} />,
         title: "Service Client",
         description: "Répondre à vos demandes de contact, gérer les réclamations et le suivi après-vente.",
-    },
-    marketing: {
-        icon: <Mail size={28} />,
-        title: "Marketing & Newsletter",
-        description: "Envoi d'offres promotionnelles et de nouveautés sur nos miels, uniquement si vous y avez consenti.",
     },
     analytics: {
         icon: <BarChart2 size={28} />,

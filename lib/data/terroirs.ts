@@ -49,9 +49,9 @@ export const terroirs: Terroir[] = [
         name: "Vouharte",
         location: "Charente",
         postalCode: "16330",
-        subtitle: "La Vallée de la Touvre",
+        subtitle: "La Vallée de la Charente",
         description:
-            "Implantées au cœur d’une vallée verdoyante traversée par la Touvre, nos ruches de Vouharte bénéficient d’un environnement riche et équilibré. Prairies naturelles, haies bocagères et cultures raisonnées offrent aux abeilles une diversité florale idéale pour un miel doux et harmonieux.",
+            "Implantées au cœur d’une vallée verdoyante traversée par la Charente, nos ruches de Vouharte bénéficient d’un environnement riche et équilibré. Prairies naturelles, haies bocagères et cultures raisonnées offrent aux abeilles une diversité florale idéale pour un miel doux et harmonieux.",
         characteristics: [
             "Vallée naturelle préservée",
             "Prairies et haies bocagères",

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/sections/PageHeader";
 import { MapConsent } from "@/components/sections/MapConsent";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { contactInfo } from "@/lib/data/contact";
+import { isUnderConstruction } from "@/lib/construction";
 import { visibleCatalog } from "@/lib/orderStore";
 import { localBusinessJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -29,8 +30,13 @@ export default async function ContactPage() {
                     <h2 className="text-xl font-bold mb-4">Nous contacter</h2>
                     <p className="text-text-muted mb-6">
                         Pour une visite du rucher ou une question sur nos miels, appelez-nous, écrivez-nous ou utilisez
-                        le formulaire ci-dessous : nous répondons rapidement. Pour commander, rendez-vous sur la page{" "}
-                        <Link href="/commander" className="underline decoration-primary text-text-main">Commander</Link>.
+                        le formulaire ci-dessous : nous répondons rapidement.
+                        {isUnderConstruction() ? null : (
+                            <>
+                                {" "}Pour commander, rendez-vous sur la page{" "}
+                                <Link href="/commander" className="underline decoration-primary text-text-main">Commander</Link>.
+                            </>
+                        )}
                     </p>
                     <ul className="space-y-4">
                         <li>

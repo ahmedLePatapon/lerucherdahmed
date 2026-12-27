@@ -1,6 +1,7 @@
 import { contactInfo } from "@/lib/data/contact";
 import type { Product } from "@/lib/data/products";
 import { salesTerms } from "@/lib/data/sales";
+import { averageRating, type StoredReview } from "@/lib/reviews";
 import { DEFAULT_SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 /**
@@ -90,7 +91,8 @@ export function websiteJsonLd() {
     };
 }
 
-export function productJsonLd(product: Product) {
+export function productJsonLd(product: Product, reviews: StoredReview[] = []) {
+    const average = averageRating(reviews);
     return {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -99,6 +101,18 @@ export function productJsonLd(product: Product) {
         image: imageUrl(product.image),
         brand: { "@type": "Brand", name: SITE_NAME },
         offers: productOffer(product),
+        ...(average === null
+            ? {}
+            : {
+                  aggregateRating: { "@type": "AggregateRating", ratingValue: average, reviewCount: reviews.length },
+                  review: reviews.slice(0, 10).map((review) => ({
+                      "@type": "Review",
+                      author: { "@type": "Person", name: review.author },
+                      datePublished: review.publishedAt?.toISOString().slice(0, 10),
+                      reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5, worstRating: 1 },
+                      ...(review.comment ? { reviewBody: review.comment } : {}),
+                  })),
+              }),
     };
 }
 

@@ -357,6 +357,89 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             ).toBe(0);
         });
 
+        /** Commande retirée, avec une demande d'avis envoyée à NOW. */
+        async function reviewable(store: OrderStore, date?: string) {
+            const sample = await savePending(store, NOW, 24 * HOUR, { date });
+            await store.confirm(sample.tokenHash, NOW, 10);
+            const { id } = (await store.findByToken(sample.tokenHash))!;
+            await store.setPickupStatus(id, "retiree", NOW);
+            const token = `avis-${randomUUID()}`;
+            const order = (await store.requestReview(id, token, NOW))!;
+            const slug = order.lines[0].slug;
+            const input = { productSlug: slug, productName: order.lines[0].name, rating: 4, comment: "Très bon.", author: "Camille M." };
+            return { order, token, slug, input };
+        }
+
+        it("ne demande un avis qu'une fois, et seulement pour une commande retirée", async () => {
+            const store = makeStore();
+            const { tokenHash } = await savePending(store);
+            await store.confirm(tokenHash, NOW, 10);
+            const { id } = (await store.findByToken(tokenHash))!;
+            expect(await store.requestReview(id, `avis-${randomUUID()}`, NOW)).toBeNull();
+
+            await store.setPickupStatus(id, "retiree", NOW);
+            const tokens = [1, 2, 3].map(() => `avis-${randomUUID()}`);
+            const results = await Promise.all(tokens.map((token) => store.requestReview(id, token, NOW)));
+            expect(results.filter(Boolean)).toHaveLength(1);
+            expect(results.find(Boolean)?.reviewRequestedAt).toEqual(NOW);
+
+            // Envoi échoué : le lien ne sert plus et la demande peut repartir.
+            const sent = tokens[results.findIndex(Boolean)];
+            expect((await store.findByReviewToken(sent))?.order.id).toBe(id);
+            await store.clearReviewRequest(id);
+            expect(await store.findByReviewToken(sent)).toBeNull();
+            expect(await store.requestReview(id, `avis-${randomUUID()}`, NOW)).not.toBeNull();
+        });
+
+        it("enregistre un avis par miel, tous ou aucun", async () => {
+            const store = makeStore();
+            const { order, token, slug, input } = await reviewable(store);
+            expect(await store.addReviews(order, [input], NOW)).toBe(true);
+            expect((await store.findByReviewToken(token))?.reviewedSlugs).toEqual([slug]);
+
+            const other = { ...input, productSlug: order.lines[1].slug, productName: order.lines[1].name };
+            expect(await store.addReviews(order, [other, input], NOW)).toBe(false);
+            expect((await store.findByReviewToken(token))?.reviewedSlugs).toEqual([slug]);
+        });
+
+        it("n'affiche un avis qu'une fois publié, et le retire s'il est refusé", async () => {
+            const store = makeStore();
+            const { order, slug, input } = await reviewable(store);
+            await store.addReviews(order, [input], NOW);
+            const published = () => store.listReviews({ status: "publiee", productSlug: slug });
+            expect(await published()).toEqual([]);
+
+            const [pending] = await store.listReviews({ status: "en_attente", productSlug: slug });
+            expect(pending).toMatchObject({
+                ...input,
+                pickupDate: order.pickup.date,
+                createdAt: NOW,
+                publishedAt: null,
+                order: { reference: order.reference, customerEmail: order.customer.email },
+            });
+            const later = new Date(NOW.getTime() + HOUR);
+            expect(await store.moderateReview(pending.id, { status: "publiee" }, later)).toMatchObject({ publishedAt: later });
+            expect(await store.moderateReview(pending.id, { status: "publiee" }, later)).toBeNull();
+            expect((await published()).map((review) => review.id)).toEqual([pending.id]);
+
+            expect(await store.moderateReview(pending.id, { status: "refusee", reason: "hors-sujet" }, later)).toMatchObject({
+                refusalReason: "hors-sujet",
+                publishedAt: null,
+            });
+            expect(await published()).toEqual([]);
+            expect(await store.moderateReview(randomUUID(), { status: "publiee" }, later)).toBeNull();
+        });
+
+        it("supprime les avis 3 ans après le retrait", async () => {
+            const store = makeStore();
+            const old = await reviewable(store, "2023-12-20");
+            const recent = await reviewable(store, "2023-12-30");
+            for (const { order, input } of [old, recent]) await store.addReviews(order, [input], NOW);
+            await store.purge(new Date(NOW.getTime() + 72 * HOUR));
+            expect(await store.listReviews({ status: "en_attente", productSlug: old.slug })).toEqual([]);
+            expect(await store.listReviews({ status: "en_attente", productSlug: recent.slug })).toHaveLength(1);
+        });
+
         it("enregistre une rétractation, la relie à sa commande et note la suite", async () => {
             const store = makeStore();
             const { order, tokenHash } = await savePending(store);

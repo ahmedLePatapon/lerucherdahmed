@@ -2,13 +2,14 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/sections/PageHeader";
 import { withStock } from "@/lib/availability";
-import { findVisibleProduct, loadAvailability, visibleCatalog } from "@/lib/orderStore";
+import { findVisibleProduct, loadAvailability, publishedReviews, visibleCatalog } from "@/lib/orderStore";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/structuredData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import ProductTabs from "@/components/product/ProductTabs";
+import { ProductReviews } from "@/components/product/ProductReviews";
 import { ProductsGrid } from "@/components/sections/ProductsGrid";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -42,13 +43,14 @@ export default async function ProductPage({ params }: Params) {
     const catalogProduct = await findVisibleProduct(slug);
 
     if (!catalogProduct) notFound();
-    const product = withStock(catalogProduct, await loadAvailability());
+    const [availability, reviews] = await Promise.all([loadAvailability(), publishedReviews(slug)]);
+    const product = withStock(catalogProduct, availability);
 
     const images = product.image ? [product.image] : [];
 
     return (
         <>
-            <JsonLd data={productJsonLd(product)} />
+            <JsonLd data={productJsonLd(product, reviews)} />
             <JsonLd
                 data={breadcrumbJsonLd([
                     { name: "Accueil", path: "/" },
@@ -75,6 +77,8 @@ export default async function ProductPage({ params }: Params) {
             </section>
 
             <ProductTabs apiculteurNote={product.apiculteurNote} specs={product.specs} nutrition={product.nutrition} />
+
+            <ProductReviews reviews={reviews} />
 
             <ProductsGrid title="Vous aimerez aussi" subtitle="D'autres miels sélectionnés pour vous" showViewAll={false} limit={3} />
         </>

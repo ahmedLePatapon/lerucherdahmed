@@ -45,6 +45,7 @@ describe("données de la fiche pour le navigateur", () => {
             confirmedAt: new Date(),
             tokenExpiresAt: null,
             reminderSentAt: null,
+            reviewRequestedAt: null,
             discountPercent: 0,
         };
         const [market] = toPreparationView(preparationSheet([stored]));
@@ -62,6 +63,7 @@ describe("données de la fiche pour le navigateur", () => {
             discountPercent: 0,
             amountDue: 39.1,
             previousPickups: 0,
+            reviewRequested: false,
         });
         expect(JSON.stringify(market)).not.toContain("@");
     });

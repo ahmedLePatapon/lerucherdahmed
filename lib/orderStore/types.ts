@@ -2,6 +2,7 @@ import type { Availability } from "@/lib/availability";
 import type { StoredPickupPoint } from "@/lib/data/pickup";
 import type { CatalogProduct } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
+import type { RefusalReason, ReviewInput, ReviewStatus, StoredReview } from "@/lib/reviews";
 
 export type OrderStatus = "en_attente" | "confirmee" | "retiree" | "non_retiree" | "annulee" | "expiree";
 
@@ -16,6 +17,8 @@ export interface StoredOrder extends Order {
     reminderSentAt: Date | null;
     /** Remise accordée par l'apiculteur, en pourcentage (0 : aucune). */
     discountPercent: number;
+    /** Demande d'avis envoyée au client. */
+    reviewRequestedAt: Date | null;
 }
 
 /** Une remise se met sur une commande à retirer, ou se corrige après le retrait. */
@@ -149,6 +152,22 @@ export interface OrderStore {
      * la note, si l'envoi a échoué.
      */
     setReminderSent(orderId: string, at: Date | null): Promise<boolean>;
+    /**
+     * Note la demande d'avis d'une commande retirée et l'empreinte de son lien.
+     * Renvoie la commande, ou null si elle n'est pas retirée, si la demande est
+     * déjà partie ou si ses coordonnées sont effacées (deux clics n'envoient qu'un e-mail).
+     */
+    requestReview(orderId: string, tokenHash: string, now: Date): Promise<StoredOrder | null>;
+    /** Efface la demande d'avis, si l'envoi a échoué. */
+    clearReviewRequest(orderId: string): Promise<void>;
+    /** Commande liée à un lien d'avis, avec les miels déjà notés. */
+    findByReviewToken(tokenHash: string): Promise<{ order: StoredOrder; reviewedSlugs: string[] } | null>;
+    /** Enregistre les avis d'une commande, tous ou aucun ; false si l'un des miels est déjà noté. */
+    addReviews(order: StoredOrder, reviews: ReviewInput[], now: Date): Promise<boolean>;
+    /** Avis du plus récent au plus ancien (date de publication, sinon de dépôt). */
+    listReviews(filter: ReviewFilter): Promise<StoredReview[]>;
+    /** Publie ou refuse un avis ; null s'il n'existe pas ou a déjà ce statut. */
+    moderateReview(reviewId: string, decision: ReviewDecision, now: Date): Promise<StoredReview | null>;
 
     /** Enregistre une rétractation, même si la référence est inconnue ; renvoie son identifiant. */
     createWithdrawal(input: WithdrawalInput): Promise<string>;
@@ -186,6 +205,13 @@ export interface OrderStore {
     /** Supprime un marché sans commande, avec ses dates fermées et sa capacité. Atomique. */
     deletePickupPoint(id: string): Promise<DeleteProductResult>;
 }
+
+export interface ReviewFilter {
+    status: ReviewStatus;
+    productSlug?: string;
+}
+
+export type ReviewDecision = { status: "publiee" } | { status: "refusee"; reason: RefusalReason };
 
 /** Résultat d'une suppression : un miel ou un marché présent dans une commande ne se supprime pas. */
 export type DeleteProductResult = "deleted" | "ordered" | "not_found";

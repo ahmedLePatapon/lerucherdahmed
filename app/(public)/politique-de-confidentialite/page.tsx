@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { sellerInfo } from "@/lib/data/sales";
+import { REVIEW_RETENTION_YEARS } from "@/lib/reviews";
 // Page Politique de Confidentialité - Le Rucher d'Ahmed
 import { Accordion } from "@/components/ui/Accordion"
 import { InfoCard } from "@/components/ui/InfoCard"
@@ -59,6 +60,12 @@ const itemsAccordion: AccordionItem[] = [
         title: "Paiement",
         content:
             "Aucun paiement n'a lieu sur le site : vous réglez au retrait. Le site ne collecte donc aucune donnée bancaire.",
+    },
+    {
+        icon: "star",
+        title: "Avis sur nos miels",
+        content:
+            `Après le retrait de votre commande, nous pouvons vous envoyer un seul e-mail pour vous demander votre avis. Vous êtes libre de ne pas répondre. Si vous donnez un avis, nous enregistrons votre note, votre commentaire et le nom que vous choisissez pour le signer, liés à votre commande. Une fois relu, l'avis est affiché sur la fiche du miel avec ce nom, sa date de publication et la date de votre retrait. Il est supprimé ${REVIEW_RETENTION_YEARS} ans après le retrait, ou avant si vous nous le demandez. Base légale : intérêt légitime à connaître et à faire connaître l'opinion de nos clients.`,
     },
     {
         icon: "server",

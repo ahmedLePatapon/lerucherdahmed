@@ -3,6 +3,7 @@ import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability"
 import { seedPickupPoints, type StoredPickupPoint } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import { parisToday, subtractYears } from "@/lib/parisTime";
+import { REVIEW_RETENTION_YEARS, type ReviewInput, type StoredReview } from "@/lib/reviews";
 import {
     DISCOUNTABLE_STATUSES,
     PICKUP_TRANSITIONS,
@@ -17,6 +18,8 @@ import {
     type PurgeResult,
     type PendingOrderInput,
     type ProductImage,
+    type ReviewDecision,
+    type ReviewFilter,
     type StoredOrder,
     type Withdrawal,
     type WithdrawalInput,
@@ -28,6 +31,7 @@ interface Entry {
     tokenHash: string | null;
     ipHash: string;
     cancelTokenHash?: string;
+    reviewTokenHash?: string;
 }
 
 /**
@@ -36,6 +40,7 @@ interface Entry {
  */
 export class MemoryOrderStore implements OrderStore {
     private entries: Entry[] = [];
+    private reviews: (StoredReview & { orderId: string })[] = [];
     private withdrawals: (Omit<Withdrawal, "order"> & { orderId: string | null; ipHash: string })[] = [];
     private stock = new Map<string, number>();
     private closures = new Map<string, { pointId: string; date: string; reason: string }>();
@@ -65,6 +70,7 @@ export class MemoryOrderStore implements OrderStore {
                 tokenExpiresAt,
                 reminderSentAt: null,
                 discountPercent: 0,
+                reviewRequestedAt: null,
             },
         });
     }
@@ -231,6 +237,68 @@ export class MemoryOrderStore implements OrderStore {
         return true;
     }
 
+    async requestReview(orderId: string, tokenHash: string, now: Date): Promise<StoredOrder | null> {
+        const entry = this.entries.find((candidate) => candidate.order.id === orderId);
+        if (!entry || entry.order.status !== "retiree" || entry.order.reviewRequestedAt || !entry.order.customer.email) return null;
+        entry.reviewTokenHash = tokenHash;
+        entry.order.reviewRequestedAt = now;
+        return structuredClone(entry.order);
+    }
+
+    async clearReviewRequest(orderId: string): Promise<void> {
+        const entry = this.entries.find((candidate) => candidate.order.id === orderId);
+        if (!entry) return;
+        entry.reviewTokenHash = undefined;
+        entry.order.reviewRequestedAt = null;
+    }
+
+    async findByReviewToken(tokenHash: string): Promise<{ order: StoredOrder; reviewedSlugs: string[] } | null> {
+        const entry = this.entries.find((candidate) => candidate.reviewTokenHash === tokenHash);
+        if (!entry) return null;
+        const reviewedSlugs = this.reviews
+            .filter((review) => review.orderId === entry.order.id)
+            .map((review) => review.productSlug);
+        return { order: structuredClone(entry.order), reviewedSlugs };
+    }
+
+    async addReviews(order: StoredOrder, reviews: ReviewInput[], now: Date): Promise<boolean> {
+        const taken = reviews.some(({ productSlug }) =>
+            this.reviews.some((review) => review.orderId === order.id && review.productSlug === productSlug)
+        );
+        if (taken) return false;
+        for (const review of reviews) {
+            this.reviews.push({
+                ...review,
+                id: crypto.randomUUID(),
+                orderId: order.id,
+                status: "en_attente",
+                refusalReason: null,
+                pickupDate: order.pickup.date,
+                createdAt: now,
+                publishedAt: null,
+                order: { reference: order.reference, customerName: order.customer.name, customerEmail: order.customer.email },
+            });
+        }
+        return true;
+    }
+
+    async listReviews({ status, productSlug }: ReviewFilter): Promise<StoredReview[]> {
+        const time = (review: StoredReview) => (review.publishedAt ?? review.createdAt).getTime();
+        return this.reviews
+            .filter((review) => review.status === status && (!productSlug || review.productSlug === productSlug))
+            .sort((a, b) => time(b) - time(a))
+            .map((review) => structuredClone(review));
+    }
+
+    async moderateReview(reviewId: string, decision: ReviewDecision, now: Date): Promise<StoredReview | null> {
+        const review = this.reviews.find((candidate) => candidate.id === reviewId);
+        if (!review || review.status === decision.status) return null;
+        review.status = decision.status;
+        review.refusalReason = decision.status === "refusee" ? decision.reason : null;
+        review.publishedAt = decision.status === "publiee" ? now : null;
+        return structuredClone(review);
+    }
+
     async createWithdrawal({ name, email, reference, ipHash, now }: WithdrawalInput): Promise<string> {
         const id = crypto.randomUUID();
         const order = this.entries.find((entry) => entry.order.reference === reference.toUpperCase())?.order;
@@ -271,6 +339,8 @@ export class MemoryOrderStore implements OrderStore {
     }
 
     async purge(now: Date): Promise<PurgeResult> {
+        const reviewLimit = subtractYears(parisToday(now), REVIEW_RETENTION_YEARS);
+        this.reviews = this.reviews.filter((review) => review.pickupDate >= reviewLimit);
         const hours = (count: number) => now.getTime() - count * 3_600_000;
         const before = this.entries.length;
         this.entries = this.entries.filter(

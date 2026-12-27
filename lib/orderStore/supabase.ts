@@ -3,6 +3,8 @@ import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
 import type { StoredPickupPoint, Weekday } from "@/lib/data/pickup";
 import type { CatalogProduct, ProductBadge, ProductSeason, ProductTaste } from "@/lib/data/products";
+import { parisToday, subtractYears } from "@/lib/parisTime";
+import { REVIEW_RETENTION_YEARS, type RefusalReason, type ReviewInput, type ReviewStatus, type StoredReview } from "@/lib/reviews";
 import {
     DISCOUNTABLE_STATUSES,
     PICKUP_TRANSITIONS,
@@ -17,6 +19,8 @@ import {
     type PurgeResult,
     type PendingOrderInput,
     type ProductImage,
+    type ReviewDecision,
+    type ReviewFilter,
     type StoredOrder,
     type Withdrawal,
     type WithdrawalInput,
@@ -51,12 +55,13 @@ interface OrderRow {
     confirmed_at: string | null;
     reminder_sent_at: string | null;
     discount_percent: number;
+    review_requested_at: string | null;
     order_items: OrderItemRow[];
 }
 
 const ORDER_COLUMNS =
     "id, reference, status, pickup_point_id, pickup_point_name, pickup_address, pickup_date, pickup_slot, " +
-    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, reminder_sent_at, discount_percent, " +
+    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, reminder_sent_at, discount_percent, review_requested_at, " +
     "order_items (product_slug, product_name, weight, unit_price, quantity, line_total, position)";
 
 function toStoredOrder(row: OrderRow): StoredOrder {
@@ -91,6 +96,47 @@ function toStoredOrder(row: OrderRow): StoredOrder {
         tokenExpiresAt: row.token_expires_at ? new Date(row.token_expires_at) : null,
         reminderSentAt: row.reminder_sent_at ? new Date(row.reminder_sent_at) : null,
         discountPercent: row.discount_percent ?? 0,
+        reviewRequestedAt: row.review_requested_at ? new Date(row.review_requested_at) : null,
+    };
+}
+
+interface ReviewRow {
+    id: string;
+    product_slug: string;
+    product_name: string;
+    pickup_date: string;
+    author: string;
+    rating: number;
+    comment: string;
+    status: ReviewStatus;
+    refusal_reason: RefusalReason | null;
+    created_at: string;
+    published_at: string | null;
+    orders: { reference: string; customer_name: string; customer_email: string };
+}
+
+const REVIEW_COLUMNS =
+    "id, product_slug, product_name, pickup_date, author, rating, comment, status, refusal_reason, created_at, published_at, " +
+    "orders!inner (reference, customer_name, customer_email)";
+
+function toStoredReview(row: ReviewRow): StoredReview {
+    return {
+        id: row.id,
+        productSlug: row.product_slug,
+        productName: row.product_name,
+        pickupDate: row.pickup_date,
+        author: row.author,
+        rating: row.rating,
+        comment: row.comment,
+        status: row.status,
+        refusalReason: row.refusal_reason,
+        createdAt: new Date(row.created_at),
+        publishedAt: row.published_at ? new Date(row.published_at) : null,
+        order: {
+            reference: row.orders.reference,
+            customerName: row.orders.customer_name,
+            customerEmail: row.orders.customer_email,
+        },
     };
 }
 
@@ -521,6 +567,91 @@ export class SupabaseOrderStore implements OrderStore {
         return (data ?? []).length === 1;
     }
 
+    async requestReview(orderId: string, tokenHash: string, now: Date): Promise<StoredOrder | null> {
+        // Les filtres rendent la mise à jour sûre : deux clics n'envoient qu'une demande.
+        const { data, error } = await this.db
+            .from("orders")
+            .update({ review_token_hash: tokenHash, review_requested_at: now.toISOString() })
+            .eq("id", orderId)
+            .eq("status", "retiree")
+            .neq("customer_email", "")
+            .is("review_requested_at", null)
+            .select(ORDER_COLUMNS)
+            .maybeSingle<OrderRow>();
+        if (error) fail("demande d'avis", error);
+        return data ? toStoredOrder(data) : null;
+    }
+
+    async clearReviewRequest(orderId: string): Promise<void> {
+        const { error } = await this.db
+            .from("orders")
+            .update({ review_token_hash: null, review_requested_at: null })
+            .eq("id", orderId);
+        if (error) fail("retrait de la demande d'avis", error);
+    }
+
+    async findByReviewToken(tokenHash: string): Promise<{ order: StoredOrder; reviewedSlugs: string[] } | null> {
+        const { data, error } = await this.db
+            .from("orders")
+            .select(ORDER_COLUMNS)
+            .eq("review_token_hash", tokenHash)
+            .maybeSingle<OrderRow>();
+        if (error) fail("lecture de la commande à noter", error);
+        if (!data) return null;
+        const { data: reviews, error: reviewsError } = await this.db
+            .from("reviews")
+            .select("product_slug")
+            .eq("order_id", data.id);
+        if (reviewsError) fail("lecture des avis de la commande", reviewsError);
+        return { order: toStoredOrder(data), reviewedSlugs: (reviews ?? []).map((review) => review.product_slug) };
+    }
+
+    async addReviews(order: StoredOrder, reviews: ReviewInput[], now: Date): Promise<boolean> {
+        // Un seul « insert » : si un miel est déjà noté, aucun avis n'est enregistré.
+        const { error } = await this.db.from("reviews").insert(
+            reviews.map((review) => ({
+                order_id: order.id,
+                product_slug: review.productSlug,
+                product_name: review.productName,
+                pickup_date: order.pickup.date,
+                author: review.author,
+                rating: review.rating,
+                comment: review.comment,
+                created_at: now.toISOString(),
+            }))
+        );
+        if (error?.code === UNIQUE_VIOLATION) return false;
+        if (error) fail("enregistrement des avis", error);
+        return true;
+    }
+
+    async listReviews({ status, productSlug }: ReviewFilter): Promise<StoredReview[]> {
+        let query = this.db.from("reviews").select(REVIEW_COLUMNS).eq("status", status);
+        if (productSlug) query = query.eq("product_slug", productSlug);
+        const { data, error } = await query
+            .order("published_at", { ascending: false })
+            .order("created_at", { ascending: false })
+            .returns<ReviewRow[]>();
+        if (error) fail("lecture des avis", error);
+        return (data ?? []).map(toStoredReview);
+    }
+
+    async moderateReview(reviewId: string, decision: ReviewDecision, now: Date): Promise<StoredReview | null> {
+        const { data, error } = await this.db
+            .from("reviews")
+            .update({
+                status: decision.status,
+                refusal_reason: decision.status === "refusee" ? decision.reason : null,
+                published_at: decision.status === "publiee" ? now.toISOString() : null,
+            })
+            .eq("id", reviewId)
+            .neq("status", decision.status)
+            .select(REVIEW_COLUMNS)
+            .maybeSingle<ReviewRow>();
+        if (error) fail("validation d'un avis", error);
+        return data ? toStoredReview(data) : null;
+    }
+
     async createWithdrawal({ name, email, reference, ipHash, now }: WithdrawalInput): Promise<string> {
         const order = await this.db.from("orders").select("id").eq("reference", reference.toUpperCase()).maybeSingle();
         if (order.error) fail("commande de la rétractation", order.error);
@@ -589,6 +720,11 @@ export class SupabaseOrderStore implements OrderStore {
     }
 
     async purge(now: Date): Promise<PurgeResult> {
+        const { error: reviewsError } = await this.db
+            .from("reviews")
+            .delete()
+            .lt("pickup_date", subtractYears(parisToday(now), REVIEW_RETENTION_YEARS));
+        if (reviewsError) fail("purge des avis", reviewsError);
         const { data, error } = await this.db.rpc("purge_personal_data", { p_now: now.toISOString() });
         if (error) fail("purge des données personnelles", error);
         const result = data as Partial<PurgeResult> | null;

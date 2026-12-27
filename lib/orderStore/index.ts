@@ -2,6 +2,7 @@ import { cache } from "react";
 import { NO_RESTRICTIONS, availabilityWindow, withStock, type Availability } from "@/lib/availability";
 import { seedPickupPoints, type StoredPickupPoint } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct, type Product } from "@/lib/data/products";
+import type { StoredReview } from "@/lib/reviews";
 import { sortCatalog } from "./catalogOrder";
 import { MemoryOrderStore } from "./memory";
 import { SupabaseOrderStore } from "./supabase";
@@ -82,6 +83,16 @@ export async function visibleCatalog(): Promise<Product[]> {
 /** Un miel affiché sur le site, sans tenir compte du stock. */
 export async function findVisibleProduct(slug: string): Promise<Product | undefined> {
     return (await visibleCatalog()).find((product) => product.slug === slug);
+}
+
+/** Avis publiés d'un miel, du plus récent au plus ancien. Sans base, ou si elle ne répond pas : aucun. */
+export async function publishedReviews(productSlug: string): Promise<StoredReview[]> {
+    try {
+        return (await getOrderStore()?.listReviews({ status: "publiee", productSlug })) ?? [];
+    } catch (error) {
+        console.error("[avis] lecture des avis impossible", error);
+        return [];
+    }
 }
 
 /** Tous les marchés, masqués compris : ceux de la base, sinon les marchés de départ. Lus une fois par requête. */

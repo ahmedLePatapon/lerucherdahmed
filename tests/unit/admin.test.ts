@@ -131,6 +131,7 @@ function stored(overrides: { pointId?: string; date?: string; slot?: string; sta
         confirmedAt: new Date(),
         tokenExpiresAt: null,
         reminderSentAt: null,
+        reviewRequestedAt: null,
         discountPercent: 0,
     };
 }

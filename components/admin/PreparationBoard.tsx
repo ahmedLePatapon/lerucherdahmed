@@ -1,8 +1,10 @@
 "use client";
 
 import { Phone, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
-import { setPickupStatusInline } from "@/app/admin/(espace)/actions";
+import { setDiscountInline, setPickupStatusInline } from "@/app/admin/(espace)/actions";
+import { DueAmount, LoyaltyBadge } from "@/components/admin/LoyaltyBadge";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { bagItem, useChecklist } from "@/components/admin/useChecklist";
 import { matchesSearch, type PrepMarket, type PrepOrder } from "@/lib/admin/preparation";
@@ -14,6 +16,80 @@ const ERRORS = {
     refused: "Ce changement n'est plus possible : la commande a changé entre-temps. Rechargez la page.",
     error: "La base de données n'a pas répondu. Réessayez.",
 } as const;
+
+/** Remise en % sur la commande ; la page se met à jour (montants du marché compris). */
+function DiscountControl({ order }: { order: PrepOrder }) {
+    const router = useRouter();
+    const [value, setValue] = useState(order.discountPercent ? String(order.discountPercent) : "");
+    const [error, setError] = useState<string | null>(null);
+    const [pending, startTransition] = useTransition();
+
+    function apply(percent: number) {
+        setError(null);
+        startTransition(async () => {
+            const result = await setDiscountInline(order.id, percent);
+            if (result === "ok") router.refresh();
+            else setError(ERRORS[result]);
+        });
+    }
+
+    return (
+        <details className="text-sm print:hidden" open={order.discountPercent > 0 || undefined}>
+            <summary className="cursor-pointer font-semibold text-text-muted">
+                {order.discountPercent > 0 ? `Remise de ${order.discountPercent} %` : "Faire une remise"}
+            </summary>
+            <form
+                className="mt-2 flex flex-wrap items-center gap-2"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    const percent = value === "" ? 0 : Number(value);
+                    if (Number.isInteger(percent) && percent >= 0 && percent <= 100) apply(percent);
+                    else setError("Une remise va de 0 à 100 %.");
+                }}
+            >
+                <label className="flex items-center gap-2">
+                    <span className="sr-only">Remise en pourcentage : {order.name}</span>
+                    <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={value}
+                        onChange={(event) => setValue(event.target.value)}
+                        className="h-10 w-20 rounded-lg border border-border-light px-2 text-right"
+                    />
+                    %
+                </label>
+                <button
+                    type="submit"
+                    disabled={pending}
+                    className="h-10 rounded-lg border-2 border-border-light px-3 font-semibold hover:border-primary disabled:opacity-50"
+                >
+                    Appliquer
+                </button>
+                {order.discountPercent > 0 ? (
+                    <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => {
+                            setValue("");
+                            apply(0);
+                        }}
+                        className="h-10 rounded-lg px-2 font-semibold underline disabled:opacity-50"
+                    >
+                        Retirer la remise
+                    </button>
+                ) : null}
+            </form>
+            {error ? (
+                <p role="alert" className="mt-1 text-red-800">
+                    {error}
+                </p>
+            ) : null}
+        </details>
+    );
+}
 
 function OrderCard({ order, bagReady, onToggleBag }: { order: PrepOrder; bagReady: boolean; onToggleBag: () => void }) {
     const [status, setStatus] = useOptimistic(order.status);
@@ -43,6 +119,7 @@ function OrderCard({ order, bagReady, onToggleBag }: { order: PrepOrder; bagRead
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h4 className="text-lg font-bold leading-tight">{order.name}</h4>
+                    <LoyaltyBadge count={order.previousPickups} className="mt-1" />
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
                         <a href={`tel:${order.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1 font-semibold text-text-main underline">
                             <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -52,7 +129,9 @@ function OrderCard({ order, bagReady, onToggleBag }: { order: PrepOrder; bagRead
                     </p>
                 </div>
                 <p className="shrink-0 text-right">
-                    <span className="block text-xl font-extrabold">{formatPrice(order.total)}</span>
+                    <span className="block text-xl font-extrabold">
+                        <DueAmount total={order.total} discountPercent={order.discountPercent} amountDue={order.amountDue} />
+                    </span>
                     <span className="text-xs text-text-muted">{done ? "encaissé" : missed ? "non encaissé" : "à encaisser"}</span>
                 </p>
             </div>
@@ -71,6 +150,8 @@ function OrderCard({ order, bagReady, onToggleBag }: { order: PrepOrder; bagRead
             {order.note ? (
                 <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm italic">« {order.note} »</p>
             ) : null}
+
+            {status === "confirmee" || status === "retiree" ? <DiscountControl order={order} /> : null}
 
             <div className="flex flex-wrap items-center gap-3 border-t border-border-light pt-3 print:hidden">
                 <label className="mr-auto flex items-center gap-2 text-sm font-semibold">

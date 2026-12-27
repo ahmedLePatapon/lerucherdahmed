@@ -45,6 +45,7 @@ describe("données de la fiche pour le navigateur", () => {
             confirmedAt: new Date(),
             tokenExpiresAt: null,
             reminderSentAt: null,
+            discountPercent: 0,
         };
         const [market] = toPreparationView(preparationSheet([stored]));
         expect(market).toMatchObject({ id: "marche", jars: 3, amount: 39.1 });
@@ -58,6 +59,9 @@ describe("données de la fiche pour le navigateur", () => {
             note: "Je passerai vers 9 h.",
             lines: stored.lines.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
             total: 39.1,
+            discountPercent: 0,
+            amountDue: 39.1,
+            previousPickups: 0,
         });
         expect(JSON.stringify(market)).not.toContain("@");
     });

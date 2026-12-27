@@ -1,5 +1,6 @@
 import { BOOKED_STATUSES } from "@/lib/availability";
 import type { OrderFilter, OrderStatus, StoredOrder } from "@/lib/orderStore/types";
+import { amountDue } from "@/lib/orders";
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
     en_attente: "En attente de confirmation",
@@ -130,7 +131,7 @@ export function preparationSheet(orders: StoredOrder[], pointIds: readonly strin
                 point: pointOrders[0].pickup.point,
                 totals: sortedTotals,
                 jars: sortedTotals.reduce((sum, total) => sum + total.quantity, 0),
-                amount: Math.round(pointOrders.reduce((sum, order) => sum + order.total, 0) * 100) / 100,
+                amount: Math.round(pointOrders.reduce((sum, order) => sum + amountDue(order), 0) * 100) / 100,
                 slots: [...slots.entries()]
                     .sort(([a], [b]) => a.localeCompare(b))
                     .map(([slot, slotOrders]) => ({ slot, orders: slotOrders })),

@@ -14,7 +14,12 @@ export interface StoredOrder extends Order {
     tokenExpiresAt: Date | null;
     /** Rappel de la veille envoyé. */
     reminderSentAt: Date | null;
+    /** Remise accordée par l'apiculteur, en pourcentage (0 : aucune). */
+    discountPercent: number;
 }
+
+/** Une remise se met sur une commande à retirer, ou se corrige après le retrait. */
+export const DISCOUNTABLE_STATUSES = ["confirmee", "retiree"] as const satisfies readonly OrderStatus[];
 
 /** Statuts que l'administration peut donner à une commande confirmée. */
 export type PickupStatus = "confirmee" | "retiree" | "non_retiree";
@@ -104,6 +109,8 @@ export interface OrderStore {
     listOrders(filter: OrderFilter): Promise<StoredOrder[]>;
     /** Marque une commande retirée, non retirée ou de nouveau à retirer ; false si le statut actuel ne le permet pas. */
     setPickupStatus(orderId: string, status: PickupStatus, now: Date): Promise<boolean>;
+    /** Remise en pourcentage (0 à 100) sur une commande confirmée ou retirée ; false sinon. */
+    setDiscount(orderId: string, percent: number): Promise<boolean>;
     /** Annule une commande ; une commande confirmée rend ses pots au stock. Atomique. */
     cancelOrder(orderId: string, now: Date): Promise<CancelResult>;
     /** Dates fermées à partir d'une date « AAAA-MM-JJ », triées. */

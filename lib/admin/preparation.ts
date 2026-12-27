@@ -1,7 +1,11 @@
 import type { MarketPreparation } from "@/lib/admin/orders";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
-import type { OrderStatus } from "@/lib/orderStore/types";
+import type { OrderStatus, StoredOrder } from "@/lib/orderStore/types";
+import { amountDue } from "@/lib/orders";
 import { addDays } from "@/lib/parisTime";
+
+/** À partir de ce nombre de commandes déjà retirées, le client est signalé comme fidèle. */
+export const LOYAL_PICKUPS = 5;
 
 /** Une commande sur la fiche de préparation : seulement ce que l'écran affiche. */
 export interface PrepOrder {
@@ -13,6 +17,11 @@ export interface PrepOrder {
     note: string;
     lines: { slug: string; name: string; weight: string; quantity: number }[];
     total: number;
+    /** Remise en %, et montant à encaisser une fois déduite. */
+    discountPercent: number;
+    amountDue: number;
+    /** Commandes déjà retirées par ce client avant celle-ci (fidélité). */
+    previousPickups: number;
 }
 
 export interface PrepMarket {
@@ -24,8 +33,14 @@ export interface PrepMarket {
     slots: { slot: string; label: string; orders: PrepOrder[] }[];
 }
 
-/** Données de la fiche pour le navigateur (sans e-mail ni dates internes). */
-export function toPreparationView(sheet: MarketPreparation[]): PrepMarket[] {
+/**
+ * Données de la fiche pour le navigateur (sans e-mail ni dates internes).
+ * `previousPickups` : commandes déjà retirées par le client (voir lib/admin/customers).
+ */
+export function toPreparationView(
+    sheet: MarketPreparation[],
+    previousPickups: (order: StoredOrder) => number = () => 0
+): PrepMarket[] {
     return sheet.map((market) => ({
         id: market.point.id,
         name: market.point.name,
@@ -44,6 +59,9 @@ export function toPreparationView(sheet: MarketPreparation[]): PrepMarket[] {
                 note: order.customer.note,
                 lines: order.lines.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
                 total: order.total,
+                discountPercent: order.discountPercent,
+                amountDue: amountDue(order),
+                previousPickups: previousPickups(order),
             })),
         })),
     }));

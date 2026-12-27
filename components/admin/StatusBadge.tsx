@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const TONES: Record<OrderStatus, string> = {
     en_attente: "bg-neutral-100 text-text-muted",
     confirmee: "bg-primary/20 text-primary-ink",
-    retiree: "bg-accent/15 text-accent",
+    retiree: "bg-accent/10 text-[#46601a]",
     non_retiree: "bg-red-50 text-red-800",
     annulee: "bg-neutral-100 text-text-muted line-through",
     expiree: "bg-neutral-100 text-text-muted",

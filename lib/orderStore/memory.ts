@@ -4,6 +4,7 @@ import { seedPickupPoints, type StoredPickupPoint } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import { parisToday, subtractYears } from "@/lib/parisTime";
 import {
+    DISCOUNTABLE_STATUSES,
     PICKUP_TRANSITIONS,
     tokenState,
     type CancelResult,
@@ -60,6 +61,7 @@ export class MemoryOrderStore implements OrderStore {
                 confirmedAt: null,
                 tokenExpiresAt,
                 reminderSentAt: null,
+                discountPercent: 0,
             },
         });
     }
@@ -176,6 +178,13 @@ export class MemoryOrderStore implements OrderStore {
         const order = this.entries.find((entry) => entry.order.id === orderId)?.order;
         if (!order || !PICKUP_TRANSITIONS[status].includes(order.status)) return false;
         order.status = status;
+        return true;
+    }
+
+    async setDiscount(orderId: string, percent: number): Promise<boolean> {
+        const order = this.entries.find((entry) => entry.order.id === orderId)?.order;
+        if (!order || !(DISCOUNTABLE_STATUSES as readonly string[]).includes(order.status)) return false;
+        order.discountPercent = percent;
         return true;
     }
 

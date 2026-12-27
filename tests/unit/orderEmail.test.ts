@@ -197,7 +197,7 @@ describe("sellerCancellationEmail", () => {
 
 describe("dailySummaryEmail", () => {
     it("liste les pots à préparer et les commandes par créneau", () => {
-        const stored = { ...order, id: "1", status: "confirmee" as const, createdAt: new Date(), confirmedAt: null, tokenExpiresAt: null, reminderSentAt: null };
+        const stored = { ...order, id: "1", status: "confirmee" as const, createdAt: new Date(), confirmedAt: null, tokenExpiresAt: null, reminderSentAt: null, discountPercent: 0 };
         const email = dailySummaryEmail(
             "2026-12-26",
             [

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DueAmount, LoyaltyBadge } from "@/components/admin/LoyaltyBadge";
 import { PrintButton } from "@/components/admin/PrintButton";
 import { TicketLine } from "@/components/admin/TicketLine";
 import { requireAdmin } from "@/lib/admin/auth";
+import { previousPickupsCounter } from "@/lib/admin/customers";
 import { isIsoDate, preparationSheet } from "@/lib/admin/orders";
 import { toPreparationView, type PrepMarket } from "@/lib/admin/preparation";
 import { formatPickupDate } from "@/lib/data/pickup";
 import { getOrderStore, loadPickupPoints } from "@/lib/orderStore";
-import { formatPrice } from "@/lib/orders";
 import { parisToday } from "@/lib/parisTime";
 
 export const metadata: Metadata = { title: "Tickets de commande" };
@@ -25,8 +26,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
     try {
         const pointIds = (await loadPickupPoints()).map((point) => point.id);
         // Seulement les commandes encore à retirer : les sacs à préparer.
-        const orders = (await getOrderStore()?.listOrders({ from: date, to: date, statuses: ["confirmee"] })) ?? [];
-        markets = toPreparationView(preparationSheet(orders, pointIds));
+        const store = getOrderStore();
+        const orders = (await store?.listOrders({ from: date, to: date, statuses: ["confirmee"] })) ?? [];
+        const retired = (await store?.listOrders({ statuses: ["retiree"] })) ?? [];
+        markets = toPreparationView(preparationSheet(orders, pointIds), previousPickupsCounter(retired));
     } catch (error) {
         console.error("[admin] tickets de commande", error);
     }
@@ -72,7 +75,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
                                             className="h-full rounded-lg border-2 border-dashed border-gray-400 bg-white p-4 print:rounded-none print:border print:p-5"
                                         >
                                             <div className="flex items-start justify-between gap-3">
-                                                <p className="text-2xl leading-tight font-extrabold">{order.name}</p>
+                                                <div>
+                                                    <p className="text-2xl leading-tight font-extrabold">{order.name}</p>
+                                                    <LoyaltyBadge count={order.previousPickups} className="mt-1 print:border print:border-gray-400" />
+                                                </div>
                                                 <p className="shrink-0 font-mono text-sm">{order.reference}</p>
                                             </div>
                                             <p className="mt-1 text-sm">
@@ -91,7 +97,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
                                             </ul>
                                             {order.note ? <p className="mb-3 text-sm italic">Note : {order.note}</p> : null}
                                             <p className="border-t border-gray-300 pt-2 text-right">
-                                                À régler : <strong className="text-lg">{formatPrice(order.total)}</strong>
+                                                À régler :{" "}
+                                                <strong className="text-lg">
+                                                    <DueAmount total={order.total} discountPercent={order.discountPercent} amountDue={order.amountDue} />
+                                                </strong>
                                             </p>
                                         </article>
                                     </li>

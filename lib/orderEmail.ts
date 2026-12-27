@@ -1,7 +1,7 @@
 import { contactInfo } from "@/lib/data/contact";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
-import { formatPrice, type Order } from "@/lib/orders";
+import { amountDue, formatPrice, type Order } from "@/lib/orders";
 import type { MarketPreparation } from "@/lib/admin/orders";
 import { cancellationDeadline, formatDeadline } from "@/lib/orderCancellation";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -250,6 +250,11 @@ export function sellerCancellationEmail(order: Order, to: string): EmailMessage 
     };
 }
 
+/** Montant à encaisser d'une commande, avec la remise s'il y en a une. */
+function dueLabel(order: { total: number; discountPercent: number }): string {
+    return order.discountPercent > 0 ? `${formatPrice(amountDue(order))} (remise ${order.discountPercent} %)` : formatPrice(order.total);
+}
+
 /** Récapitulatif envoyé au Rucher la veille d'un marché : quoi préparer, pour qui. */
 export function dailySummaryEmail(date: string, markets: MarketPreparation[], to: string, sheetUrl: string): EmailMessage {
     const orderCount = markets.reduce((sum, market) => sum + market.slots.reduce((count, slot) => count + slot.orders.length, 0), 0);
@@ -259,7 +264,7 @@ export function dailySummaryEmail(date: string, markets: MarketPreparation[], to
         ...market.totals.map((total) => `- ${total.quantity} × ${total.name} (${total.weight})`),
         ...market.slots.flatMap(({ slot, orders }) => [
             `  ${formatSlot(slot)}`,
-            ...orders.map((order) => `    ${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${formatPrice(order.total)}`),
+            ...orders.map((order) => `    ${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${dueLabel(order)}`),
         ]),
         "",
     ]);
@@ -284,7 +289,7 @@ export function dailySummaryEmail(date: string, markets: MarketPreparation[], to
                             paragraphs(
                                 orders.map(
                                     (order) =>
-                                        `${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${formatPrice(order.total)}`
+                                        `${order.reference} · ${order.customer.name} · ${order.customer.phone} · ${dueLabel(order)}`
                                 )
                             )
                     )

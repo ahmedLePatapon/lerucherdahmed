@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PreparationBoard } from "@/components/admin/PreparationBoard";
 import { PrintButton } from "@/components/admin/PrintButton";
 import { requireAdmin } from "@/lib/admin/auth";
+import { previousPickupsCounter } from "@/lib/admin/customers";
 import { isIsoDate, preparationSheet } from "@/lib/admin/orders";
 import { dayLabel, toPreparationView, type PrepMarket } from "@/lib/admin/preparation";
 import { BOOKED_STATUSES } from "@/lib/availability";
@@ -32,7 +33,8 @@ export default async function PreparationPage({ searchParams }: { searchParams: 
         date ||= upcoming[0] ?? today;
         const pointIds = (await loadPickupPoints()).map((point) => point.id);
         const orders = (await store?.listOrders({ from: date, to: date, statuses: BOOKED_STATUSES })) ?? [];
-        markets = toPreparationView(preparationSheet(orders, pointIds));
+        const retired = (await store?.listOrders({ statuses: ["retiree"] })) ?? [];
+        markets = toPreparationView(preparationSheet(orders, pointIds), previousPickupsCounter(retired));
     } catch (error) {
         console.error("[admin] fiche de préparation", error);
         date ||= today;

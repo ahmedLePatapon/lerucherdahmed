@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/admin/Notice";
+import { LoyaltyBadge } from "@/components/admin/LoyaltyBadge";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { requireAdmin } from "@/lib/admin/auth";
+import { previousPickupsCounter } from "@/lib/admin/customers";
 import { STATUS_FILTERS, groupByDate, parseOrderQuery } from "@/lib/admin/orders";
 import { parisToday } from "@/lib/parisTime";
 import { formatPickupDate, formatSlot, type StoredPickupPoint } from "@/lib/data/pickup";
 import { getOrderStore, loadPickupPoints } from "@/lib/orderStore";
 import type { StoredOrder } from "@/lib/orderStore/types";
-import { formatPrice } from "@/lib/orders";
-import { cancelOrder, updatePickupStatus } from "./actions";
+import { amountDue, formatPrice } from "@/lib/orders";
+import { cancelOrder, setOrderDiscount, updatePickupStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Commandes" };
 export const dynamic = "force-dynamic";
@@ -44,8 +46,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
     const back = `/admin?${keep}`;
 
     let orders: StoredOrder[] | null = null;
+    let previousPickups: (order: StoredOrder) => number = () => 0;
     try {
-        orders = (await getOrderStore()?.listOrders(query.filter)) ?? null;
+        const store = getOrderStore();
+        orders = (await store?.listOrders(query.filter)) ?? null;
+        previousPickups = previousPickupsCounter((await store?.listOrders({ statuses: ["retiree"] })) ?? []);
     } catch (error) {
         console.error("[admin] liste des commandes", error);
     }
@@ -100,7 +105,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
                 <>
                     <p className="mb-6 text-text-muted">
                         {orders.length} commande{orders.length > 1 ? "s" : ""} ·{" "}
-                        {formatPrice(orders.reduce((sum, order) => sum + order.total, 0))}
+                        {formatPrice(orders.reduce((sum, order) => sum + amountDue(order), 0))}
                     </p>
                     {groupByDate(orders).map((group) => (
                         <section key={group.date} className="mb-10" aria-labelledby={`jour-${group.date}`}>
@@ -118,7 +123,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
                             <ul className="flex flex-col gap-4">
                                 {group.orders.map((order) => (
                                     <li key={order.id}>
-                                        <OrderCard order={order} back={back} />
+                                        <OrderCard order={order} back={back} previousPickups={previousPickups(order)} />
                                     </li>
                                 ))}
                             </ul>
@@ -130,7 +135,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
     );
 }
 
-function OrderCard({ order, back }: { order: StoredOrder; back: string }) {
+function OrderCard({ order, back, previousPickups }: { order: StoredOrder; back: string; previousPickups: number }) {
     const { customer } = order;
     return (
         <article aria-label={`Commande ${order.reference}`} className="rounded-xl border border-border-light bg-white p-4">
@@ -144,6 +149,7 @@ function OrderCard({ order, back }: { order: StoredOrder; back: string }) {
             <div className="grid gap-4 md:grid-cols-2">
                 <div className="text-sm">
                     <p className="font-semibold">{customer.name}</p>
+                    <LoyaltyBadge count={previousPickups} className="my-1" />
                     <p>
                         <a href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`} className="underline">
                             {customer.phone}
@@ -171,6 +177,18 @@ function OrderCard({ order, back }: { order: StoredOrder; back: string }) {
                         <span>Total</span>
                         <span>{formatPrice(order.total)}</span>
                     </p>
+                    {order.discountPercent > 0 ? (
+                        <>
+                            <p className="flex justify-between gap-4 text-text-muted">
+                                <span>Remise {order.discountPercent} %</span>
+                                <span>− {formatPrice(order.total - amountDue(order))}</span>
+                            </p>
+                            <p className="flex justify-between gap-4 font-bold">
+                                <span>À encaisser</span>
+                                <span>{formatPrice(amountDue(order))}</span>
+                            </p>
+                        </>
+                    ) : null}
                 </div>
             </div>
 
@@ -206,6 +224,39 @@ function StatusButton({ order, back, status, label, primary = false }: {
     );
 }
 
+/** Remise en % : le montant à encaisser est recalculé (fiche de préparation et tickets compris). */
+function DiscountForm({ order, back }: { order: StoredOrder; back: string }) {
+    return (
+        <details>
+            <summary className={`${smallButton} cursor-pointer list-none border-2 border-border-light hover:border-primary [&::-webkit-details-marker]:hidden`}>
+                {order.discountPercent > 0 ? `Remise ${order.discountPercent} %…` : "Remise…"}
+            </summary>
+            <form action={setOrderDiscount} className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-border-light p-3 text-sm">
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="back" value={back} />
+                <label className="flex flex-col gap-1 font-semibold">
+                    Remise (%)
+                    <input
+                        type="number"
+                        name="percent"
+                        min={0}
+                        max={100}
+                        step={1}
+                        inputMode="numeric"
+                        defaultValue={order.discountPercent || ""}
+                        aria-label={`Remise en pourcentage : commande ${order.reference}`}
+                        className={`${fieldClass} w-24 text-right`}
+                    />
+                </label>
+                <button type="submit" className={`${smallButton} bg-primary text-neutral-dark hover:bg-primary-dark`}>
+                    Appliquer
+                </button>
+                <span className="text-text-muted">0 ou vide : pas de remise.</span>
+            </form>
+        </details>
+    );
+}
+
 function OrderActions({ order, back }: { order: StoredOrder; back: string }) {
     const cancellable = order.status === "confirmee" || order.status === "en_attente";
     if (!cancellable && order.status !== "retiree" && order.status !== "non_retiree") return null;
@@ -221,6 +272,7 @@ function OrderActions({ order, back }: { order: StoredOrder; back: string }) {
             {order.status === "retiree" || order.status === "non_retiree" ? (
                 <StatusButton order={order} back={back} status="confirmee" label="Remettre « à retirer »" />
             ) : null}
+            {order.status === "confirmee" || order.status === "retiree" ? <DiscountForm order={order} back={back} /> : null}
             {cancellable ? (
                 <details className="group">
                     <summary

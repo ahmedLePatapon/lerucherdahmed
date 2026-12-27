@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { PreparationBoard } from "@/components/admin/PreparationBoard";
 import { PrintButton } from "@/components/admin/PrintButton";
@@ -74,8 +75,15 @@ export default async function PreparationPage({ searchParams }: { searchParams: 
                         </form>
                     </details>
                     {/* Sur le téléphone, au marché, l'impression n'a pas d'intérêt. */}
-                    <div className="hidden md:block">
-                        <PrintButton />
+                    <div className="hidden items-center gap-2 md:flex">
+                        <PrintButton label="Imprimer la fiche" />
+                        <Link
+                            href={`/admin/preparation/tickets?date=${date}`}
+                            className="inline-flex h-10 items-center gap-2 rounded-lg border-2 border-border-light bg-white px-4 text-sm font-bold hover:border-primary"
+                        >
+                            <Ticket className="h-4 w-4" aria-hidden="true" />
+                            Tickets à mettre dans les sacs
+                        </Link>
                     </div>
                 </div>
             </div>

@@ -5,6 +5,21 @@ import type { Order } from "@/lib/orders";
 
 /** Données d'exemple des tests (Vitest et Playwright). */
 
+/** Clients d'exemple variés, pour que l'admin locale reste lisible après les tests. */
+const CUSTOMERS = [
+    ["Camille", "Martin"], ["Lucas", "Bernard"], ["Chloé", "Dubois"], ["Hugo", "Thomas"], ["Léa", "Robert"],
+    ["Nathan", "Richard"], ["Manon", "Petit"], ["Louis", "Durand"], ["Inès", "Leroy"], ["Gabriel", "Moreau"],
+    ["Jade", "Simon"], ["Arthur", "Laurent"], ["Zoé", "Lefèvre"], ["Jules", "Michel"], ["Sarah", "Garcia"],
+    ["Mathis", "David"], ["Emma", "Bertrand"], ["Yanis", "Roux"], ["Lina", "Vincent"], ["Paul", "Fournier"],
+    ["Nicole", "Girard"], ["Bernard", "Bonnet"], ["Fatima", "Benali"], ["Jean-Pierre", "Lambert"], ["Monique", "Faure"],
+] as const;
+
+/** Un client d'exemple tiré au hasard : prénom, nom et prénom sans accents (pour l'e-mail). */
+export function sampleCustomer() {
+    const [first, last] = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+    return { name: `${first} ${last}`, first: first.normalize("NFD").replace(/[\u0300-\u036f]/g, "") };
+}
+
 /**
  * Commande d'exemple. La base de test n'est pas vidée entre les tests : la
  * référence, l'e-mail, le jeton, le marché et les miels sont uniques à chaque
@@ -13,6 +28,7 @@ import type { Order } from "@/lib/orders";
 export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]; slot?: string; date?: string } = {}) {
     const unique = randomUUID().replace(/-/g, "").toUpperCase();
     const digits = String(parseInt(unique.slice(0, 8), 16) % 1_000_000).padStart(6, "0");
+    const customer = sampleCustomer();
     const [chataignier, acacia] = shared.slugs ?? [`chataignier-${unique}`, `acacia-${unique}`];
     const order: Order = {
         reference: `RA-${digits}-${unique.slice(8, 12)}`,
@@ -27,8 +43,8 @@ export function sampleOrder(shared: { pointId?: string; slugs?: [string, string]
             slot: shared.slot ?? "09:00-09:30",
         },
         customer: {
-            name: "Camille Martin",
-            email: `Camille.${unique.slice(0, 8)}@Example.fr`,
+            name: customer.name,
+            email: `${customer.first}.${unique.slice(0, 8)}@Example.fr`,
             phone: "06 12 34 56 78",
             note: "Je passerai vers 9 h.",
         },

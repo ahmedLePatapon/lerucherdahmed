@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { sampleCustomer } from "../support/fixtures";
 import { collectErrors } from "./helpers";
+
+// Un client différent à chaque lancement : l'admin locale reste lisible.
+const customer = sampleCustomer();
+const customerEmail = `${customer.first.toLowerCase()}@example.fr`;
 
 /**
  * Ouvre le formulaire comme si le visiteur l'avait affiché 10 secondes plus tôt :
@@ -22,8 +27,8 @@ async function choosePickup(page: Page) {
 }
 
 async function fillCustomer(page: Page) {
-    await page.getByLabel("Nom et prénom").fill("Camille Martin");
-    await page.getByLabel("E-mail").fill("camille@example.fr");
+    await page.getByLabel("Nom et prénom").fill(customer.name);
+    await page.getByLabel("E-mail").fill(customerEmail);
     await page.getByLabel("Téléphone").fill("06 12 34 56 78");
 }
 
@@ -63,7 +68,7 @@ test.describe("commande en retrait", () => {
         // Première étape : le client doit ouvrir l'e-mail (en test, le lien est affiché).
         const sent = page.getByRole("status");
         await expect(sent.getByRole("heading", { name: /confirmez votre commande/ })).toBeVisible();
-        await expect(sent).toContainText("camille@example.fr");
+        await expect(sent).toContainText(customerEmail);
         await sent.getByRole("link", { name: "ouvrir le lien de confirmation" }).click();
 
         // Seconde étape : la page de confirmation relit la commande depuis le lien.
@@ -78,7 +83,7 @@ test.describe("commande en retrait", () => {
         const confirmation = page.getByRole("status");
         await expect(confirmation.getByRole("heading", { name: /votre commande est enregistrée/ })).toBeVisible();
         await expect(confirmation).toContainText(/RA-\d{6}-[A-Z2-9]{4}/);
-        await expect(confirmation).toContainText("camille@example.fr");
+        await expect(confirmation).toContainText(customerEmail);
 
         // Rouvrir le lien n'envoie pas la commande une deuxième fois.
         await page.reload();
@@ -134,7 +139,7 @@ test.describe("commande en retrait", () => {
 
     test("un formulaire incomplet affiche les erreurs et garde la saisie", async ({ page }) => {
         await openOrderForm(page, "/commander");
-        await page.getByLabel("Nom et prénom").fill("Camille Martin");
+        await page.getByLabel("Nom et prénom").fill(customer.name);
         await page.getByRole("button", { name: "Recevoir le lien de confirmation" }).click();
 
         await expect(page.getByText(/Certaines informations sont manquantes/)).toBeVisible();
@@ -142,7 +147,7 @@ test.describe("commande en retrait", () => {
         await expect(page.getByText("Choisissez un point de retrait.")).toBeVisible();
         await expect(page.getByText("Indiquez une adresse e-mail valide.")).toBeVisible();
         await expect(page.getByText("Vous devez accepter les conditions générales de vente.")).toBeVisible();
-        await expect(page.getByLabel("Nom et prénom")).toHaveValue("Camille Martin");
+        await expect(page.getByLabel("Nom et prénom")).toHaveValue(customer.name);
     });
 
     test("changer de marché réinitialise la date et le créneau", async ({ page }) => {
@@ -164,7 +169,7 @@ test.describe("commande en retrait", () => {
         await page.getByRole("button", { name: "Recevoir le lien de confirmation" }).click();
 
         await expect(page.getByText(/n'a pas pu être envoyée/)).toBeVisible();
-        await expect(page.getByLabel("Nom et prénom")).toHaveValue("Camille Martin");
+        await expect(page.getByLabel("Nom et prénom")).toHaveValue(customer.name);
     });
 
     test("un lien dans le message est refusé", async ({ page }) => {

@@ -178,11 +178,11 @@ test.describe("administration", () => {
         await expectAccessible(page);
 
         const market = page.getByRole("region", { name: saturday.name });
-        const alice = market.getByRole("row", { name: /Alice Prépa/ });
+        const alice = market.getByRole("article", { name: "Ticket de Alice Prépa" });
         await expect(alice).toContainText(/RA-\d{6}-AD\d{2}/);
         await expect(alice).toContainText("2 × Miel Toutes Fleurs (500g)");
-        await expect(alice.getByRole("cell").last()).toHaveText("27,00 €");
-        await expect(market.getByRole("row", { name: /Bruno Prépa/ })).toHaveCount(0);
+        await expect(alice).toContainText("À régler : 27,00 €");
+        await expect(market.getByRole("article", { name: "Ticket de Bruno Prépa" })).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Imprimer les tickets" })).toBeVisible();
     });
 

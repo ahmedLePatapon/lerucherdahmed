@@ -7,6 +7,11 @@ export function parisToday(now: Date = new Date()): string {
     return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
 }
 
+/** Heure à Paris, « HH:MM ». */
+export function parisClock(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat("fr-FR", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+}
+
 /** « 2026-12-31 » + 1 → « 2027-01-01 ». */
 export function addDays(isoDate: string, days: number): string {
     const [year, month, day] = isoDate.split("-").map(Number);

@@ -14,6 +14,7 @@ const staticPages: { path: string; priority: number; changeFrequency: "weekly" |
     { path: "/contact", priority: 0.5, changeFrequency: "yearly" },
     { path: "/commander", priority: 0.8, changeFrequency: "weekly" },
     { path: "/retrait", priority: 0.4, changeFrequency: "monthly" },
+    { path: "/carte", priority: 0.4, changeFrequency: "weekly" },
     { path: "/cgv", priority: 0.3, changeFrequency: "yearly" },
     { path: "/mentions-legales", priority: 0.2, changeFrequency: "yearly" },
     { path: "/politique-de-confidentialite", priority: 0.2, changeFrequency: "yearly" },

@@ -79,3 +79,18 @@ test("une page inconnue renvoie une 404 qui ramène vers le site", async ({ page
     await page.getByRole("link", { name: "Retourner à l'accueil" }).click();
     await expect(page).toHaveURL(/\/$/);
 });
+
+test("la carte de visite donne les prochains marchés et le contact à enregistrer", async ({ page }) => {
+    await page.goto("/carte");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Le Rucher d'Ahmed");
+    await expect(page.getByRole("region", { name: "Où me retrouver" }).getByRole("listitem")).toHaveCount(5);
+    await expect(page.getByRole("link", { name: /^Appeler le / })).toHaveAttribute("href", /^tel:\+33/);
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Enregistrer le contact" }).click();
+    expect((await download).suggestedFilename()).toBe("le-rucher-d-ahmed.vcf");
+
+    const vcard = await page.request.get("/carte/contact.vcf");
+    expect(vcard.headers()["content-type"]).toContain("text/vcard");
+    expect(await vcard.text()).toMatch(/^BEGIN:VCARD\r\n[\s\S]*TEL;TYPE=CELL,VOICE:\+33[\s\S]*END:VCARD\r\n$/);
+});

@@ -26,7 +26,7 @@ const advantages = [
         icon: Award,
         title: "Qualité Artisanale",
         description:
-            "Chaque pot est le fruit d'un savoir-faire transmis et perfectionné depuis plus de 25 ans.",
+            "Chaque pot est le fruit d'un savoir-faire perfectionné depuis 2020.",
     },
     {
         icon: Store,

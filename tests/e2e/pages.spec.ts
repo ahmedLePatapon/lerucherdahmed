@@ -55,7 +55,7 @@ test("aucun lien interne n'est cassé", async ({ page }) => {
 
 test("aucune page ne reprend les anciennes informations ni les mentions interdites sur le miel", async ({ page }) => {
     test.slow();
-    const forbidden = /\bSARL\b|Avignon|privacy@|Touvre|DLUO|Client(e)? vérifié|100 ?% (pur|naturel)|miels? (naturels?|purs?)\b|index glycémique|bienfaits|enzymes/i;
+    const forbidden = /\bSARL\b|Avignon|privacy@|Touvre|DLUO|Client(e)? vérifié|100 ?% (pur|naturel)|miels? (naturels?|purs?)\b|index glycémique|bienfaits|enzymes|\b1998\b|\b201[23]\b|plus de (25|dix) ans/i;
     for (const path of sitePaths) {
         const html = await (await page.request.get(path)).text();
         expect(html.match(forbidden)?.[0], path).toBeUndefined();

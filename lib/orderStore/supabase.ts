@@ -4,6 +4,7 @@ import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability"
 import type { StoredPickupPoint, Weekday } from "@/lib/data/pickup";
 import type { CatalogProduct, ProductBadge, ProductSeason, ProductTaste } from "@/lib/data/products";
 import {
+    DISCOUNTABLE_STATUSES,
     PICKUP_TRANSITIONS,
     type CancelResult,
     type Closure,
@@ -47,12 +48,13 @@ interface OrderRow {
     created_at: string;
     confirmed_at: string | null;
     reminder_sent_at: string | null;
+    discount_percent: number;
     order_items: OrderItemRow[];
 }
 
 const ORDER_COLUMNS =
     "id, reference, status, pickup_point_id, pickup_point_name, pickup_address, pickup_date, pickup_slot, " +
-    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, reminder_sent_at, " +
+    "customer_name, customer_email, customer_phone, customer_note, total, token_expires_at, created_at, confirmed_at, reminder_sent_at, discount_percent, " +
     "order_items (product_slug, product_name, weight, unit_price, quantity, line_total, position)";
 
 function toStoredOrder(row: OrderRow): StoredOrder {
@@ -86,6 +88,7 @@ function toStoredOrder(row: OrderRow): StoredOrder {
         confirmedAt: row.confirmed_at ? new Date(row.confirmed_at) : null,
         tokenExpiresAt: row.token_expires_at ? new Date(row.token_expires_at) : null,
         reminderSentAt: row.reminder_sent_at ? new Date(row.reminder_sent_at) : null,
+        discountPercent: row.discount_percent ?? 0,
     };
 }
 
@@ -409,6 +412,17 @@ export class SupabaseOrderStore implements OrderStore {
             .in("status", [...PICKUP_TRANSITIONS[status]])
             .select("id");
         if (error) fail("statut de la commande", error);
+        return (data ?? []).length === 1;
+    }
+
+    async setDiscount(orderId: string, percent: number): Promise<boolean> {
+        const { data, error } = await this.db
+            .from("orders")
+            .update({ discount_percent: percent })
+            .eq("id", orderId)
+            .in("status", [...DISCOUNTABLE_STATUSES])
+            .select("id");
+        if (error) fail("remise de la commande", error);
         return (data ?? []).length === 1;
     }
 

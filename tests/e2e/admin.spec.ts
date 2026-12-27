@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
 import { formatPickupDate, seedPickupPoints } from "@/lib/data/pickup";
+import { addDays } from "@/lib/parisTime";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
 import { sampleCustomer } from "../support/fixtures";
 import {
@@ -40,7 +41,7 @@ test.describe("administration", () => {
     const created: string[] = [];
 
     /** Commande confirmée de 2 pots de Toutes Fleurs ; renvoie sa référence. */
-    async function confirmedOrder(point: typeof saturday, date: string, customer = sampleCustomer().name) {
+    async function confirmedOrder(point: typeof saturday, date: string, customer = sampleCustomer().name, email = "admin-e2e-client@example.fr") {
         const now = new Date();
         const reference = `RA-${String(Date.now()).slice(-6)}-AD${String(created.length).padStart(2, "0")}`;
         const tokenHash = `admin-e2e-${Date.now()}-${Math.random()}`;
@@ -50,7 +51,7 @@ test.describe("administration", () => {
                 lines: [{ slug: SLUG, name: "Miel Toutes Fleurs", weight: "500g", unitPrice: 13.5, quantity: 2, total: 27 }],
                 total: 27,
                 pickup: { point, date, slot: lastSlot(point) },
-                customer: { name: customer, email: "admin-e2e-client@example.fr", phone: "0612345678", note: "" },
+                customer: { name: customer, email, phone: "0612345678", note: "" },
             },
             tokenHash,
             tokenExpiresAt: new Date(now.getTime() + 3_600_000),
@@ -191,6 +192,51 @@ test.describe("administration", () => {
         await expect(alice).toContainText("À régler : 27,00 €");
         await expect(market.getByRole("article", { name: "Ticket de Bruno Prépa" })).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Imprimer les tickets" })).toBeVisible();
+    });
+
+    test("la fidélité du client s'affiche et une remise change le montant à encaisser", async ({ page }) => {
+        const name = `${sampleCustomer().name} Fidèle`;
+        const email = `fidele-${Date.now()}@example.fr`;
+        // Deux commandes déjà retirées les samedis précédents, puis celle à préparer.
+        for (const weeksBefore of [4, 3]) {
+            const reference = await confirmedOrder(saturday, addDays(saturdayDate, -7 * weeksBefore), name, email);
+            const [past] = (await store().listOrders({ pointId: saturday.id, statuses: ["confirmee"] })).filter((o) => o.reference === reference);
+            expect(await store().setPickupStatus(past.id, "retiree", new Date())).toBe(true);
+        }
+        const reference = await confirmedOrder(saturday, saturdayDate, name, email);
+
+        await page.goto(`/admin/preparation?date=${saturdayDate}`);
+        const card = page.getByRole("article", { name: `Commande de ${name}` });
+        await expect(card).toContainText("2 commandes déjà retirées");
+        await card.getByText("Faire une remise").click();
+        await card.getByRole("spinbutton", { name: `Remise en pourcentage : ${name}` }).fill("10");
+        await card.getByRole("button", { name: "Appliquer" }).click();
+        await expect(card).toContainText("24,30 €");
+        await expect(card).toContainText("Remise de 10 %");
+        await expectAccessible(page);
+        await expect
+            .poll(async () => (await store().listOrders({ pointId: saturday.id, from: saturdayDate, to: saturdayDate })).find((o) => o.reference === reference)?.discountPercent)
+            .toBe(10);
+
+        // Le ticket reprend la fidélité et le montant remisé.
+        await page.goto(`/admin/preparation/tickets?date=${saturdayDate}`);
+        const ticket = page.getByRole("article", { name: `Ticket de ${name}` });
+        await expect(ticket).toContainText("2 commandes déjà retirées");
+        await expect(ticket).toContainText("À régler : 24,30 €");
+
+        // La page Clients le retrouve, avec ses commandes.
+        await page.getByRole("link", { name: "Clients", exact: true }).click();
+        await page.getByLabel("Chercher un client").fill(email);
+        await page.getByRole("button", { name: "Afficher" }).click();
+        const customer = page.getByRole("article", { name: `Client ${name}` });
+        await expect(customer).toContainText("2 commandes déjà retirées");
+        await expect(customer).toContainText("54,00 €");
+        await expectAccessible(page);
+        await customer.getByRole("link", { name: `Voir ses commandes : ${name}` }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+        await expect(page.getByRole("article")).toHaveCount(3);
+        await expect(page.getByRole("article", { name: `Commande ${reference}` })).toContainText("remise 10 %");
+        await expectAccessible(page);
     });
 
     test("le stock modifié est appliqué au site", async ({ page }) => {

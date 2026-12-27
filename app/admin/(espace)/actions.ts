@@ -72,6 +72,41 @@ export async function setPickupStatusInline(id: string, status: PickupStatus): P
     }
 }
 
+/** Remise en pourcentage lue dans un formulaire : vide vaut 0 ; null si hors de 0 à 100. */
+function readDiscount(value: string): number | null {
+    return optionalInteger(value, 0, 100) ?? (value === "" ? 0 : null);
+}
+
+/** Remise sur une commande, depuis la liste des commandes. */
+export async function setOrderDiscount(formData: FormData): Promise<void> {
+    await requireAdmin();
+    const back = safeAdminPath(formData.get("back"));
+    const id = field(formData, "id");
+    const percent = readDiscount(field(formData, "percent"));
+    if (!isUuid(id) || percent === null) redirect(withNotice(back, "invalide"));
+
+    let notice: string;
+    try {
+        notice = (await store().setDiscount(id, percent)) ? "remise" : "remise-refusee";
+    } catch (error) {
+        console.error("[admin] remise de commande", error);
+        notice = "erreur";
+    }
+    redirect(withNotice(back, notice));
+}
+
+/** Même remise, depuis la fiche de préparation, sans quitter la page. */
+export async function setDiscountInline(id: string, percent: number): Promise<"ok" | "refused" | "error"> {
+    await requireAdmin();
+    if (!isUuid(id) || !Number.isInteger(percent) || percent < 0 || percent > 100) return "error";
+    try {
+        return (await store().setDiscount(id, percent)) ? "ok" : "refused";
+    } catch (error) {
+        console.error("[admin] remise de commande", error);
+        return "error";
+    }
+}
+
 export async function cancelOrder(formData: FormData): Promise<void> {
     await requireAdmin();
     const back = safeAdminPath(formData.get("back"));

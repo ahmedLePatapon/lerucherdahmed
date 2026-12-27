@@ -226,6 +226,23 @@ export function orderStoreContract(name: string, makeStore: () => OrderStore) {
             expect((await store.findByToken(tokenHash))?.status).toBe("confirmee");
         });
 
+        it("enregistre une remise sur une commande à retirer ou retirée, pas sur une demande en attente", async () => {
+            const store = makeStore();
+            const { tokenHash, order } = await savePending(store);
+            const [pending] = await store.listOrders({ pointId: order.pickup.point.id });
+            expect(pending.discountPercent).toBe(0);
+            expect(await store.setDiscount(pending.id, 10)).toBe(false);
+
+            await store.confirm(tokenHash, new Date(NOW.getTime() + HOUR), 10);
+            expect(await store.setDiscount(pending.id, 15)).toBe(true);
+            expect((await store.findByToken(tokenHash))?.discountPercent).toBe(15);
+            await store.setPickupStatus(pending.id, "retiree", NOW);
+            expect(await store.setDiscount(pending.id, 0)).toBe(true);
+            expect((await store.listOrders({ pointId: order.pickup.point.id }))[0].discountPercent).toBe(0);
+            await store.setPickupStatus(pending.id, "non_retiree", NOW);
+            expect(await store.setDiscount(pending.id, 5)).toBe(false);
+        });
+
         it("annule une commande confirmée et rend ses pots au stock", async () => {
             const store = makeStore();
             const { tokenHash, order } = await savePending(store);

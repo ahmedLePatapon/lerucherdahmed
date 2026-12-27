@@ -16,6 +16,8 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
         tone: "error",
     },
     introuvable: { text: "Commande introuvable.", tone: "error" },
+    remise: { text: "Remise enregistrée : le montant à encaisser est mis à jour.", tone: "ok" },
+    "remise-refusee": { text: "Une remise ne se met que sur une commande à retirer ou déjà retirée.", tone: "error" },
     stock: { text: "Stock enregistré.", tone: "ok" },
     "produit-cree": { text: "Miel ajouté au catalogue.", tone: "ok" },
     "produit-supprime": { text: "Miel supprimé du catalogue.", tone: "ok" },

@@ -247,6 +247,12 @@ export function createOrderReference(now: Date = new Date(), random: () => numbe
     return `RA-${stamp}-${suffix}`;
 }
 
+/** Montant à encaisser au retrait, une fois la remise (en %) déduite, arrondi au centime. */
+export function amountDue(order: { total: number; discountPercent?: number }): number {
+    const percent = order.discountPercent ?? 0;
+    return Math.round(order.total * (100 - percent)) / 100;
+}
+
 export function formatPrice(amount: number): string {
     return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(amount);
 }

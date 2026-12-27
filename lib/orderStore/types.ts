@@ -1,4 +1,5 @@
 import type { Availability } from "@/lib/availability";
+import type { StoredPickupPoint } from "@/lib/data/pickup";
 import type { CatalogProduct } from "@/lib/data/products";
 import type { Order } from "@/lib/orders";
 
@@ -133,8 +134,18 @@ export interface OrderStore {
     uploadProductImage(slug: string, image: ProductImage): Promise<string>;
     /** Supprime une photo envoyée ; une image du site (/images/…) est ignorée. */
     deleteProductImage(url: string): Promise<void>;
+
+    /** Tous les marchés, masqués compris, dans l'ordre d'affichage. */
+    listPickupPoints(): Promise<StoredPickupPoint[]>;
+    /** Ajoute un marché ; false si cet identifiant existe déjà. */
+    createPickupPoint(point: StoredPickupPoint): Promise<boolean>;
+    /** Modifie un marché (son identifiant ne change pas) ; false s'il n'existe pas. */
+    updatePickupPoint(point: StoredPickupPoint): Promise<boolean>;
+    /** Supprime un marché sans commande, avec ses dates fermées et sa capacité. Atomique. */
+    deletePickupPoint(id: string): Promise<DeleteProductResult>;
 }
 
+/** Résultat d'une suppression : un miel ou un marché présent dans une commande ne se supprime pas. */
 export type DeleteProductResult = "deleted" | "ordered" | "not_found";
 
 /** Photo vérifiée côté serveur (format reconnu à son contenu). */

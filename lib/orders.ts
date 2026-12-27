@@ -1,6 +1,6 @@
 import { containsLink } from "@/lib/antiSpam";
 import type { Product } from "@/lib/data/products";
-import { pickupPoints, pickupSettings, pickupSlots, upcomingPickupDates, type PickupPoint } from "@/lib/data/pickup";
+import { pickupSettings, pickupSlots, upcomingPickupDates, type PickupPoint } from "@/lib/data/pickup";
 import {
     NO_RESTRICTIONS,
     isClosed,
@@ -79,7 +79,8 @@ export interface ValidationContext {
     now?: Date;
     /** Les miels affichés sur le site (voir visibleCatalog). */
     products: Product[];
-    points?: PickupPoint[];
+    /** Les marchés proposés aux clients (voir visiblePickupPoints). */
+    points: PickupPoint[];
     settings?: typeof pickupSettings;
     /** Dates fermées, créneaux pris et stock réel (par défaut : aucune restriction). */
     availability?: Availability;
@@ -114,7 +115,7 @@ export function validateOrder(
     {
         now = new Date(),
         products,
-        points = pickupPoints,
+        points,
         settings = pickupSettings,
         availability = NO_RESTRICTIONS,
     }: ValidationContext
@@ -225,7 +226,7 @@ export function isStillAvailable(
     {
         now = new Date(),
         products,
-        points = pickupPoints,
+        points,
         settings = pickupSettings,
         availability = NO_RESTRICTIONS,
     }: ValidationContext

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
-import { formatPickupDate, formatSlot, pickupPoints } from "@/lib/data/pickup";
+import { formatPickupDate, formatSlot, seedPickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
 
 /**
@@ -15,7 +15,7 @@ test.describe("disponibilités lues dans la base", () => {
     test.describe.configure({ mode: "serial" });
 
     const store = () => SupabaseOrderStore.fromCredentials(url!, secretKey!);
-    const [saturday, sunday] = pickupPoints;
+    const [saturday, sunday] = seedPickupPoints;
     const firstDate = (point: typeof saturday) => pickupCalendar(point, NO_RESTRICTIONS).dates[0];
 
     let fullSlotReference = "";

@@ -39,6 +39,10 @@ Les photos envoyées vont dans le dossier (bucket) public `produits` de Supabase
 
 Un miel déjà commandé ne peut pas être supprimé : décocher « Afficher sur le site » le masque.
 
+### Marchés (`/admin/marches`)
+
+La migration « marchés » recopie dans la base les marchés de `lib/data/pickup.ts`. Ensuite, ils se gèrent depuis l'administration : ajout, horaires, masquage. Un marché masqué n'est plus proposé à la commande ; ses commandes déjà passées restent. Un marché qui a déjà eu des commandes ne peut pas être supprimé.
+
 ### Tâche quotidienne (rappels, récapitulatif, purge)
 
 `vercel.json` programme chaque jour l'appel de `/api/cron/quotidien` vers 17 h UTC, soit vers 18 h à Paris en hiver et 19 h en été. Avec l'offre gratuite de Vercel, l'heure exacte varie dans l'heure. Sur Vercel, renseigner `CRON_SECRET` (par exemple `openssl rand -hex 32`) : Vercel l'envoie à chaque appel, et la route refuse tout appel sans ce secret.

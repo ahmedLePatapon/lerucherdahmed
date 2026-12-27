@@ -1,5 +1,6 @@
 import { REQUEST_LIMITS } from "@/lib/antiSpam";
 import { BOOKED_STATUSES, slotKey, type Availability } from "@/lib/availability";
+import { seedPickupPoints, type StoredPickupPoint } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct } from "@/lib/data/products";
 import { parisToday, subtractYears } from "@/lib/parisTime";
 import {
@@ -36,6 +37,7 @@ export class MemoryOrderStore implements OrderStore {
     private closures = new Map<string, { pointId: string; date: string; reason: string }>();
     private capacity = new Map<string, number>();
     private products = new Map(seedProducts.map((product) => [product.slug, structuredClone(product)]));
+    private points = new Map(seedPickupPoints.map((point) => [point.id, structuredClone(point)]));
 
     async createPendingOrder({ order, tokenHash, tokenExpiresAt, ipHash, now }: PendingOrderInput): Promise<void> {
         if (this.entries.some((entry) => entry.order.reference === order.reference)) {
@@ -273,4 +275,29 @@ export class MemoryOrderStore implements OrderStore {
     }
 
     async deleteProductImage(): Promise<void> {}
+
+    async listPickupPoints(): Promise<StoredPickupPoint[]> {
+        return sortCatalog([...this.points.values()].map((point) => structuredClone(point)));
+    }
+
+    async createPickupPoint(point: StoredPickupPoint): Promise<boolean> {
+        if (this.points.has(point.id)) return false;
+        this.points.set(point.id, structuredClone(point));
+        return true;
+    }
+
+    async updatePickupPoint(point: StoredPickupPoint): Promise<boolean> {
+        if (!this.points.has(point.id)) return false;
+        this.points.set(point.id, structuredClone(point));
+        return true;
+    }
+
+    async deletePickupPoint(id: string): Promise<DeleteProductResult> {
+        if (!this.points.has(id)) return "not_found";
+        if (this.entries.some(({ order }) => order.pickup.point.id === id)) return "ordered";
+        this.points.delete(id);
+        for (const key of this.closures.keys()) if (this.closures.get(key)?.pointId === id) this.closures.delete(key);
+        this.capacity.delete(id);
+        return "deleted";
+    }
 }

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { NO_RESTRICTIONS, availabilityWindow, withStock, type Availability } from "@/lib/availability";
+import { seedPickupPoints, type StoredPickupPoint } from "@/lib/data/pickup";
 import { seedProducts, type CatalogProduct, type Product } from "@/lib/data/products";
 import { sortCatalog } from "./catalogOrder";
 import { MemoryOrderStore } from "./memory";
@@ -73,6 +74,17 @@ export async function visibleCatalog(): Promise<Product[]> {
 /** Un miel affiché sur le site, sans tenir compte du stock. */
 export async function findVisibleProduct(slug: string): Promise<Product | undefined> {
     return (await visibleCatalog()).find((product) => product.slug === slug);
+}
+
+/** Tous les marchés, masqués compris : ceux de la base, sinon les marchés de départ. Lus une fois par requête. */
+export const loadPickupPoints = cache(async (): Promise<StoredPickupPoint[]> => {
+    const store = getOrderStore();
+    return store ? store.listPickupPoints() : sortCatalog(seedPickupPoints);
+});
+
+/** Les marchés proposés aux clients. */
+export async function visiblePickupPoints(): Promise<StoredPickupPoint[]> {
+    return (await loadPickupPoints()).filter((point) => point.visible);
 }
 
 /** Le catalogue avec le stock réel : un miel suivi à zéro pot apparaît épuisé. */

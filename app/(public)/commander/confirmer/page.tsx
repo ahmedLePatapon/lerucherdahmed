@@ -5,7 +5,7 @@ import { ConfirmOrder } from "@/components/order/ConfirmOrder";
 import { formatPickupDate, formatSlot } from "@/lib/data/pickup";
 import { salesTerms } from "@/lib/data/sales";
 import { formatPrice, isStillAvailable } from "@/lib/orders";
-import { getOrderStore, loadAvailability, visibleCatalog } from "@/lib/orderStore";
+import { getOrderStore, loadAvailability, visibleCatalog, visiblePickupPoints } from "@/lib/orderStore";
 import { hashConfirmationToken } from "@/lib/orderStore/token";
 import { tokenState, type StoredOrder } from "@/lib/orderStore/types";
 
@@ -35,8 +35,12 @@ async function loadOrder(token: string): Promise<PageState> {
             return { ok: false, reason: state === "expired" ? "expired" : "invalid" };
         }
         if (state === "already") return { ok: true, order, alreadyConfirmed: true };
-        const [products, availability] = await Promise.all([visibleCatalog(), loadAvailability(now)]);
-        if (!isStillAvailable(order, { now, products, availability })) {
+        const [products, points, availability] = await Promise.all([
+            visibleCatalog(),
+            visiblePickupPoints(),
+            loadAvailability(now),
+        ]);
+        if (!isStillAvailable(order, { now, products, points, availability })) {
             return { ok: false, reason: "unavailable" };
         }
         return { ok: true, order, alreadyConfirmed: false };

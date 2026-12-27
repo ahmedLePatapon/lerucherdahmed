@@ -4,7 +4,7 @@ import {
     formatSchedule,
     formatSlot,
     formatTime,
-    pickupPoints,
+    seedPickupPoints,
     pickupSlots,
     upcomingPickupDates,
     type PickupPoint,
@@ -99,9 +99,9 @@ describe("formatage", () => {
 
 describe("points de retrait configurés", () => {
     it("ont des identifiants uniques et au moins un créneau", () => {
-        const ids = pickupPoints.map((point) => point.id);
+        const ids = seedPickupPoints.map((point) => point.id);
         expect(new Set(ids).size).toBe(ids.length);
-        for (const point of pickupPoints) {
+        for (const point of seedPickupPoints) {
             expect(point.opens, point.id).toMatch(/^\d{2}:\d{2}$/);
             expect(point.closes, point.id).toMatch(/^\d{2}:\d{2}$/);
             expect(pickupSlots(point).length, point.id).toBeGreaterThan(0);

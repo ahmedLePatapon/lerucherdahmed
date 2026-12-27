@@ -5,8 +5,8 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { requireAdmin } from "@/lib/admin/auth";
 import { STATUS_FILTERS, groupByDate, parseOrderQuery } from "@/lib/admin/orders";
 import { parisToday } from "@/lib/parisTime";
-import { formatPickupDate, formatSlot, pickupPoints } from "@/lib/data/pickup";
-import { getOrderStore } from "@/lib/orderStore";
+import { formatPickupDate, formatSlot, type StoredPickupPoint } from "@/lib/data/pickup";
+import { getOrderStore, loadPickupPoints } from "@/lib/orderStore";
 import type { StoredOrder } from "@/lib/orderStore/types";
 import { formatPrice } from "@/lib/orders";
 import { cancelOrder, updatePickupStatus } from "./actions";
@@ -23,7 +23,17 @@ const smallButton = "inline-flex h-10 items-center rounded-lg px-4 text-sm font-
 export default async function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
     await requireAdmin();
     const params = await searchParams;
-    const query = parseOrderQuery(params, parisToday());
+    let pickupPoints: StoredPickupPoint[] = [];
+    try {
+        pickupPoints = await loadPickupPoints();
+    } catch (error) {
+        console.error("[admin] lecture des marchés", error);
+    }
+    const query = parseOrderQuery(
+        params,
+        parisToday(),
+        pickupPoints.map((point) => point.id)
+    );
 
     // Chemin de retour après une action : les mêmes filtres, sans le message.
     const keep = new URLSearchParams();

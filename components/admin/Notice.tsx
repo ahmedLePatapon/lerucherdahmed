@@ -24,6 +24,13 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
         tone: "error",
     },
     "produit-introuvable": { text: "Ce miel n'existe plus.", tone: "error" },
+    "marche-cree": { text: "Marché ajouté.", tone: "ok" },
+    "marche-supprime": { text: "Marché supprimé.", tone: "ok" },
+    "marche-commande": {
+        text: "Ce marché a déjà des commandes : il ne peut pas être supprimé. Décochez « Proposer aux clients » pour le masquer.",
+        tone: "error",
+    },
+    "marche-introuvable": { text: "Ce marché n'existe plus.", tone: "error" },
     capacite: { text: "Capacité enregistrée.", tone: "ok" },
     reouverture: { text: "Date rouverte : elle est de nouveau proposée aux clients.", tone: "ok" },
     invalide: { text: "Valeur refusée : vérifiez le formulaire.", tone: "error" },

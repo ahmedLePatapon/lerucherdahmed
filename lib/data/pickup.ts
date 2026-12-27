@@ -1,13 +1,11 @@
 /**
  * Points de retrait des commandes : les marchés où le Rucher est présent.
- *
- * ⚠️ À renseigner avant la mise en ligne : nom, adresse, jour et horaires de
- * chaque marché. Le formulaire de commande propose automatiquement les
- * prochaines dates et découpe les horaires en créneaux.
+ * Ils se gèrent dans l'administration (Marchés) ; le formulaire de commande
+ * propose automatiquement les prochaines dates et découpe les horaires en créneaux.
  */
 
 /** 0 = dimanche, 1 = lundi … 6 = samedi (comme Date.getDay). */
-type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface PickupPoint {
     /** Identifiant stable (utilisé dans le formulaire et les e-mails). */
@@ -28,7 +26,19 @@ export interface PickupPoint {
     details?: string;
 }
 
-export const pickupPoints: PickupPoint[] = [
+/** Un marché tel qu'il est enregistré. */
+export interface StoredPickupPoint extends PickupPoint {
+    /** Un marché masqué n'est plus proposé aux clients ; ses commandes restent. */
+    visible: boolean;
+    /** Ordre d'affichage : le plus petit d'abord. */
+    position: number;
+}
+
+/**
+ * Marchés de départ : utilisés sans base de données (développement, tests)
+ * et recopiés dans Supabase par la migration « marchés ».
+ */
+export const seedPickupPoints: StoredPickupPoint[] = [
     {
         id: "marche-1",
         name: `Marché de Saint-Amant-de-Boixe`,
@@ -37,6 +47,8 @@ export const pickupPoints: PickupPoint[] = [
         opens: "08:00",
         closes: "12:30",
         slotMinutes: 30,
+        visible: true,
+        position: 10,
     },
     {
         id: "marche-2",
@@ -46,6 +58,8 @@ export const pickupPoints: PickupPoint[] = [
         opens: "08:30",
         closes: "12:30",
         slotMinutes: 30,
+        visible: true,
+        position: 20,
     },
 ];
 

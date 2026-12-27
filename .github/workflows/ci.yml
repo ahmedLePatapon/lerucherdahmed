@@ -51,6 +51,11 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      # Les ports de Supabase (5432x) sont dans la plage que Linux donne au hasard
+      # aux connexions sortantes : on les réserve avant tout téléchargement.
+      - name: Réserver les ports de Supabase
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7

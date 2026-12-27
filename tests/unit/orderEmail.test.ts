@@ -6,7 +6,7 @@ import {
     reminderEmail,
     sellerCancellationEmail,
     orderMailConfig, sellerOrderEmail, sendEmail, verificationEmail } from "@/lib/orderEmail";
-import type { Order } from "@/lib/orders";
+import { amountDue, formatPrice, type Order } from "@/lib/orders";
 
 const order: Order = {
     reference: "RA-261223-ABCD",
@@ -182,6 +182,26 @@ describe("reminderEmail", () => {
         expect(email.subject).toContain("vous attend demain");
         expect(email.text).toContain("samedi 26 décembre 2026, 9 h – 9 h 30");
         expect(email.html).toContain("Camille &lt;b&gt;Martin&lt;/b&gt;");
+    });
+});
+
+describe("remise", () => {
+    const total = formatPrice(order.total);
+    const due = formatPrice(amountDue({ total: order.total, discountPercent: 10 }));
+
+    it("annonce au client le montant remisé, dans le texte et en HTML", () => {
+        const email = reminderEmail({ ...order, discountPercent: 10 }, "rucher@example.fr");
+        expect(due).not.toBe(total);
+        expect(email.text).toContain(`Total de la commande : ${total}`);
+        expect(email.text).toContain("Remise de 10 % : - ");
+        expect(email.text).toContain(`Total à régler au retrait : ${due}`);
+        expect(email.html).toContain(due);
+    });
+
+    it("n'en parle pas sans remise", () => {
+        const email = reminderEmail({ ...order, discountPercent: 0 }, "rucher@example.fr");
+        expect(email.text).toContain(`Total à régler au retrait : ${total}`);
+        expect(email.text).not.toContain("Remise");
     });
 });
 

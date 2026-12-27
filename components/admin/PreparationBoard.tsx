@@ -1,55 +1,14 @@
 "use client";
 
 import { Phone, Search } from "lucide-react";
-import { useMemo, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { setPickupStatusInline } from "@/app/admin/(espace)/actions";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { bagItem, useChecklist } from "@/components/admin/useChecklist";
 import { matchesSearch, type PrepMarket, type PrepOrder } from "@/lib/admin/preparation";
 import type { PickupStatus } from "@/lib/orderStore/types";
 import { formatPrice } from "@/lib/orders";
 import { cn } from "@/lib/utils";
-
-const STORAGE_PREFIX = "preparation-";
-const listeners = new Set<() => void>();
-
-/**
- * Cases cochées de la journée (pots sortis, sacs prêts), gardées dans le
- * navigateur : elles survivent à un rechargement, sans rien enregistrer en base.
- */
-function useChecklist(date: string) {
-    const key = `${STORAGE_PREFIX}${date}`;
-    const raw = useSyncExternalStore(
-        (notify) => {
-            listeners.add(notify);
-            window.addEventListener("storage", notify);
-            return () => {
-                listeners.delete(notify);
-                window.removeEventListener("storage", notify);
-            };
-        },
-        () => window.localStorage.getItem(key) ?? "",
-        () => ""
-    );
-    const checked = useMemo(() => new Set(raw ? raw.split(",") : []), [raw]);
-
-    function toggle(item: string) {
-        const next = new Set(checked);
-        if (next.has(item)) next.delete(item);
-        else next.add(item);
-        try {
-            // Les journées passées n'ont plus d'intérêt : on les oublie.
-            for (const stored of Object.keys(window.localStorage)) {
-                if (stored.startsWith(STORAGE_PREFIX) && stored < key) window.localStorage.removeItem(stored);
-            }
-            window.localStorage.setItem(key, [...next].join(","));
-        } catch {
-            // Stockage indisponible (navigation privée) : la case n'est simplement pas mémorisée.
-        }
-        listeners.forEach((notify) => notify());
-    }
-
-    return { checked, toggle };
-}
 
 const ERRORS = {
     refused: "Ce changement n'est plus possible : la commande a changé entre-temps. Rechargez la page.",
@@ -248,8 +207,8 @@ function MarketSection({
                                     <OrderCard
                                         key={order.id}
                                         order={order}
-                                        bagReady={checklist.checked.has(`sac:${order.id}`)}
-                                        onToggleBag={() => checklist.toggle(`sac:${order.id}`)}
+                                        bagReady={checklist.checked.has(bagItem(order.id))}
+                                        onToggleBag={() => checklist.toggle(bagItem(order.id))}
                                     />
                                 ))}
                             </div>

@@ -53,7 +53,7 @@ describe("données de la fiche pour le navigateur", () => {
             id: stored.id,
             reference: stored.reference,
             status: "confirmee",
-            name: "Camille Martin",
+            name: stored.customer.name,
             phone: "06 12 34 56 78",
             note: "Je passerai vers 9 h.",
             lines: stored.lines.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),

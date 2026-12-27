@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { NO_RESTRICTIONS, pickupCalendar } from "@/lib/availability";
 import { formatPickupDate, seedPickupPoints } from "@/lib/data/pickup";
 import { SupabaseOrderStore } from "@/lib/orderStore/supabase";
+import { sampleCustomer } from "../support/fixtures";
 import {
     ensureAdminUser,
     expectAccessible,
@@ -39,7 +40,7 @@ test.describe("administration", () => {
     const created: string[] = [];
 
     /** Commande confirmée de 2 pots de Toutes Fleurs ; renvoie sa référence. */
-    async function confirmedOrder(point: typeof saturday, date: string, customer = "Client Admin") {
+    async function confirmedOrder(point: typeof saturday, date: string, customer = sampleCustomer().name) {
         const now = new Date();
         const reference = `RA-${String(Date.now()).slice(-6)}-AD${String(created.length).padStart(2, "0")}`;
         const tokenHash = `admin-e2e-${Date.now()}-${Math.random()}`;
@@ -167,6 +168,29 @@ test.describe("administration", () => {
         await market.getByRole("button", { name: "Pas venu : Bruno Prépa" }).click();
         await expect(market.getByRole("article", { name: "Commande de Bruno Prépa" })).toContainText("Non retirée");
         await expectAccessible(page);
+    });
+
+    test("les tickets à glisser dans les sacs reprennent chaque commande à retirer", async ({ page }) => {
+        // Après le test précédent : Alice est à retirer, Bruno n'est pas venu.
+        await page.goto(`/admin/preparation?date=${saturdayDate}`);
+        // « Sac prêt » coché sur la fiche : les cases de son ticket le sont aussi.
+        await page.getByRole("article", { name: "Commande de Alice Prépa" }).getByRole("checkbox", { name: "Sac prêt" }).check();
+        await page.getByRole("link", { name: "Tickets à mettre dans les sacs" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Tickets du ${formatPickupDate(saturdayDate)}`);
+        await expectAccessible(page);
+
+        const market = page.getByRole("region", { name: saturday.name });
+        const alice = market.getByRole("article", { name: "Ticket de Alice Prépa" });
+        await expect(alice).toContainText(/RA-\d{6}-AD\d{2}/);
+        await expect(alice).toContainText("2 × Miel Toutes Fleurs (500g)");
+        const line = alice.getByRole("checkbox", { name: "2 × Miel Toutes Fleurs (500g)" });
+        await expect(line).toBeChecked();
+        // On peut toujours décocher (ou cocher) une case à la main avant d'imprimer.
+        await line.uncheck();
+        await expect(line).not.toBeChecked();
+        await expect(alice).toContainText("À régler : 27,00 €");
+        await expect(market.getByRole("article", { name: "Ticket de Bruno Prépa" })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Imprimer les tickets" })).toBeVisible();
     });
 
     test("le stock modifié est appliqué au site", async ({ page }) => {
